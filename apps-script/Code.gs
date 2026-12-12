@@ -17,7 +17,9 @@ const CONFIG = {
   PRICE: 13899,
   DEPOSIT: 5000,
   REF_PREFIX: 'SS27-',
-  ADMIN_EMAILS: 'sereneglobalsolution@gmail.com',          // cth. 'ameera@gmail.com, nabihah@gmail.com' — kosong = tiada notifikasi admin
+  ADMIN_EMAILS: 'sereneglobalsolution@gmail.com',
+  FROM_ALIAS: 'sereneglobalsolution@gmail.com', // dihantar sebagai alamat ini jika ia alias 'Send mail as' dalam Gmail
+  REPLY_TO: 'sereneglobalsolution@gmail.com',   // balasan peserta pergi ke sini          // cth. 'ameera@gmail.com, nabihah@gmail.com' — kosong = tiada notifikasi admin
   SEND_CONFIRMATION: true,   // hantar e-mel pengesahan kepada peserta
   WHATSAPP: '601149557037',
   BALANCE_DUE: '10 January 2027',
@@ -268,7 +270,7 @@ function sendConfirmation_(i) {
     '<p>Our team will contact you on WhatsApp to confirm your payment. Any questions? Message Ameera at <a href="' + wa + '" style="color:#7B1832">+60 11-4955 7037</a>.</p>' +
     '<p style="font-style:italic;color:#7B1832">May Allah ease our journey. See you in Cairo, insya-Allah.</p>' +
     '<p>— Ustazah Nabihah &amp; the Sirah Academy team</p></div></div>';
-  MailApp.sendEmail({ to: i.f.email, subject: 'Registration received · ' + i.ref + ' · Journey with Purpose', htmlBody: html, name: 'Sirah Academy' });
+  sendMail_({ to: i.f.email, subject: 'Registration received · ' + i.ref + ' · Journey with Purpose', htmlBody: html, name: 'Sirah Academy' });
 }
 
 function sendAdmin_(i) {
@@ -279,7 +281,22 @@ function sendAdmin_(i) {
     row_('Tarikh bayaran', f.payDate) + row_('Kesihatan', f.health) + row_('Harapan', f.hopes) + '</table>' +
     '<p><a href="' + i.links.receipt + '">Lihat resit</a> · <a href="' + i.folderUrl + '">Buka folder peserta</a> · ' +
     '<a href="https://docs.google.com/spreadsheets/d/' + CONFIG.SHEET_ID + '">Buka Sheet</a></p></div>';
-  MailApp.sendEmail({ to: CONFIG.ADMIN_EMAILS, subject: 'Pendaftaran baru ' + i.ref + ' · ' + f.fullName, htmlBody: html, name: 'Borang Sirah Academy' });
+  sendMail_({ to: CONFIG.ADMIN_EMAILS, subject: 'Pendaftaran baru ' + i.ref + ' · ' + f.fullName, htmlBody: html, name: 'Borang Sirah Academy' });
+}
+
+// Hantar dari FROM_ALIAS jika alias itu sudah ditambah dalam Gmail (Settings → Accounts → Send mail as).
+// Jika tidak, hantar seperti biasa dari akaun pemilik skrip, dengan Reply-To ke REPLY_TO.
+function sendMail_(o) {
+  const replyTo = CONFIG.REPLY_TO || undefined;
+  try {
+    if (CONFIG.FROM_ALIAS && Session.getEffectiveUser().getEmail() !== CONFIG.FROM_ALIAS &&
+        GmailApp.getAliases().indexOf(CONFIG.FROM_ALIAS) > -1) {
+      GmailApp.sendEmail(o.to, o.subject, 'Please view this email in an HTML-capable mail app.',
+        { htmlBody: o.htmlBody, name: o.name, from: CONFIG.FROM_ALIAS, replyTo: replyTo });
+      return;
+    }
+  } catch (e) { console.warn('Alias send failed, falling back: ' + e); }
+  MailApp.sendEmail({ to: o.to, subject: o.subject, htmlBody: o.htmlBody, name: o.name, replyTo: replyTo });
 }
 
 function row_(k, v) {
@@ -294,6 +311,7 @@ function setup() {
   const sh = getSheet_();
   const folder = DriveApp.getFolderById(CONFIG.FOLDER_ID);
   MailApp.getRemainingDailyQuota();
+  Logger.log('Hantar sebagai: ' + Session.getEffectiveUser().getEmail() + ' | Alias tersedia: ' + JSON.stringify(GmailApp.getAliases()));
   Logger.log('Sheet sedia: ' + sh.getName() + ' | Folder: ' + folder.getName());
   Logger.log('Maklumat awam: ' + JSON.stringify(getPublicInfo()).slice(0, 200));
 }
