@@ -20,7 +20,7 @@ const CONFIG = {
   ADMIN_EMAILS: 'sereneglobalsolution@gmail.com',          // cth. 'ameera@gmail.com, nabihah@gmail.com' — kosong = tiada notifikasi admin
   SEND_CONFIRMATION: true,   // hantar e-mel pengesahan kepada peserta
   WHATSAPP: '601149557037',
-  BALANCE_DUE: '10 Januari 2027',
+  BALANCE_DUE: '10 January 2027',
   BANK: 'Maybank · SERENE GLOBAL SOLUTIONS · 5127 8125 4559',
   MAX_FILE_MB: 10,
   CANCELLED_STATUS: 'Batal'
@@ -137,9 +137,10 @@ function submitRegistration(payload) {
   const required = ['fullName', 'gender', 'icNo', 'dob', 'phone', 'email', 'address', 'passportNo', 'passportIssue', 'passportExpiry',
     'umrahBefore', 'emName', 'emRelation', 'emPhone', 'payType', 'amountPaid', 'payDate'];
   const missing = required.filter(k => !String(f[k] || '').trim());
-  if (missing.length) return { ok: false, error: 'Maklumat belum lengkap: ' + missing.join(', ') };
-  if (!files.passport || !files.photo || !files.receipt) return { ok: false, error: 'Dokumen wajib belum dimuat naik.' };
-  if (f.agreeTerms !== 'Ya' || f.agreePdpa !== 'Ya') return { ok: false, error: 'Sila bersetuju dengan terma dan PDPA.' };
+  if (missing.length) return { ok: false, error: 'Some details are missing: ' + missing.join(', ') };
+  if (!files.passport || !files.photo || !files.receipt) return { ok: false, error: 'Required documents have not been uploaded.' };
+  const yes = v => v === 'Yes' || v === 'Ya';
+  if (!yes(f.agreeTerms) || !yes(f.agreePdpa)) return { ok: false, error: 'Please agree to the terms and the data consent.' };
 
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -159,9 +160,9 @@ function submitRegistration(payload) {
       const file = files[k];
       if (!file || !file.data) return;
       const type = String(file.type || '');
-      if (ALLOWED_TYPES.indexOf(type) === -1) throw new Error('Jenis fail tidak dibenarkan: ' + type);
+      if (ALLOWED_TYPES.indexOf(type) === -1) throw new Error('File type not allowed: ' + type);
       const bytes = Utilities.base64Decode(file.data);
-      if (bytes.length > CONFIG.MAX_FILE_MB * 1024 * 1024) throw new Error(FILE_KEYS[k] + ' melebihi ' + CONFIG.MAX_FILE_MB + 'MB.');
+      if (bytes.length > CONFIG.MAX_FILE_MB * 1024 * 1024) throw new Error(FILE_KEYS[k] + ' is larger than ' + CONFIG.MAX_FILE_MB + 'MB.');
       const ext = type === 'application/pdf' ? '.pdf' : type === 'image/png' ? '.png' : type === 'image/webp' ? '.webp' : '.jpg';
       const blob = Utilities.newBlob(bytes, type, FILE_KEYS[k] + ' - ' + safeName + ext);
       links[k] = folder.createFile(blob).getUrl();
@@ -258,16 +259,16 @@ function sendConfirmation_(i) {
     '<div style="font-size:30px;margin-top:8px">Journey with Purpose</div></div>' +
     '<div style="padding:28px;color:#3B2A2C;font-family:Arial,sans-serif;font-size:15px;line-height:1.6">' +
     '<p>Assalamualaikum ' + esc_(name) + ',</p>' +
-    '<p>Terima kasih kerana mendaftar. Pendaftaran anda sudah kami terima, dan tempat anda sedang kami simpan.</p>' +
-    '<p style="text-align:center;margin:22px 0"><span style="border:1px dashed #B8893B;border-radius:10px;padding:10px 18px;letter-spacing:2px;color:#7B1832;font-weight:bold">No. rujukan: ' + i.ref + '</span></p>' +
+    '<p>Thank you for registering. We\'ve received your registration and we\'re holding your seat.</p>' +
+    '<p style="text-align:center;margin:22px 0"><span style="border:1px dashed #B8893B;border-radius:10px;padding:10px 18px;letter-spacing:2px;color:#7B1832;font-weight:bold">Reference: ' + i.ref + '</span></p>' +
     '<table style="width:100%;font-size:14px;border-collapse:collapse">' +
-    row_('Jenis bayaran', i.f.payType) + row_('Jumlah dibayar', 'RM ' + i.paid.toLocaleString('en-MY')) + row_('Baki', 'RM ' + i.balance.toLocaleString('en-MY')) +
-    row_('Tarikh perjalanan', '1 – 10 Februari 2027') + '</table>' +
-    (i.balance > 0 ? '<p style="background:#FFF4E8;border-radius:10px;padding:12px 14px"><b>Baki RM ' + i.balance.toLocaleString('en-MY') + '</b> perlu dijelaskan selewat-lewatnya <b>' + CONFIG.BALANCE_DUE + '</b>.<br>' + CONFIG.BANK + '<br>Sila kongsikan slip pembayaran baki dengan Ameera di WhatsApp.</p>' : '') +
-    '<p>Pasukan kami akan menghubungi anda melalui WhatsApp untuk mengesahkan bayaran. Ada soalan? Hubungi Ameera di <a href="' + wa + '" style="color:#7B1832">+60 11-4955 7037</a>.</p>' +
-    '<p style="font-style:italic;color:#7B1832">Semoga Allah permudahkan perjalanan kita. Jumpa di Kaherah, insya-Allah.</p>' +
-    '<p>— Ustazah Nabihah &amp; pasukan Sirah Academy</p></div></div>';
-  MailApp.sendEmail({ to: i.f.email, subject: 'Pendaftaran diterima · ' + i.ref + ' · Journey with Purpose', htmlBody: html, name: 'Sirah Academy' });
+    row_('Payment type', i.f.payType) + row_('Amount paid', 'RM ' + i.paid.toLocaleString('en-MY')) + row_('Balance', 'RM ' + i.balance.toLocaleString('en-MY')) +
+    row_('Travel dates', '1 – 10 February 2027') + '</table>' +
+    (i.balance > 0 ? '<p style="background:#FFF4E8;border-radius:10px;padding:12px 14px"><b>Your balance of RM ' + i.balance.toLocaleString('en-MY') + '</b> is due by <b>' + CONFIG.BALANCE_DUE + '</b>.<br>' + CONFIG.BANK + '<br>Please share your payment slip with Ameera on WhatsApp.</p>' : '') +
+    '<p>Our team will contact you on WhatsApp to confirm your payment. Any questions? Message Ameera at <a href="' + wa + '" style="color:#7B1832">+60 11-4955 7037</a>.</p>' +
+    '<p style="font-style:italic;color:#7B1832">May Allah ease our journey. See you in Cairo, insya-Allah.</p>' +
+    '<p>— Ustazah Nabihah &amp; the Sirah Academy team</p></div></div>';
+  MailApp.sendEmail({ to: i.f.email, subject: 'Registration received · ' + i.ref + ' · Journey with Purpose', htmlBody: html, name: 'Sirah Academy' });
 }
 
 function sendAdmin_(i) {
