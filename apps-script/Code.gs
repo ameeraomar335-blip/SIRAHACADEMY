@@ -628,15 +628,13 @@ function requestInvoice() {
   const d = rowData_(ctx.sh, ctx.row);
   const verified = num_(d._verified);
   const balance = Math.max(0, CONFIG.PRICE - verified);
-  if (balance <= 0) { ui.alert('Peserta ini sudah bayar penuh. Tiada baki untuk diinvois. Guna "Hantar semula resit terakhir" jika perlu bukti bayaran.'); return; }
-  const suggestion = verified === 0 ? CONFIG.DEPOSIT + ' (deposit) atau ' + CONFIG.PRICE + ' (penuh)' : String(balance) + ' (baki)';
-  const r = ui.prompt('Jana invois · ' + d._ref + ' · ' + d.fullName,
-    'Sudah dibayar: ' + money_(verified) + ' · Baki: ' + money_(balance) + '\n\nJumlah yang diminta dalam invois ini (RM)?\nCadangan: ' + suggestion, ui.ButtonSet.OK_CANCEL);
-  if (r.getSelectedButton() !== ui.Button.OK) return;
-  const amount = num_(r.getResponseText());
-  if (amount <= 0 || amount > balance) { ui.alert('Jumlah mesti antara RM1 dan ' + money_(balance) + '. Tiada apa-apa diubah.'); return; }
-  const due = verified === 0 && amount < CONFIG.PRICE ? 'Upon receipt of this invoice' : CONFIG.BALANCE_DUE;
-  const ok = ui.alert('Hantar invois ' + money_(amount) + '?', 'Tarikh akhir: ' + due + '\nInvois dihantar ke ' + d.email + ' (salinan ke ' + CONFIG.COPY_TO + ').', ui.ButtonSet.YES_NO);
+  const state = invoiceState_(verified, balance);
+  const ok = ui.alert('Jana invois · ' + d._ref + ' · ' + d.fullName,
+    'Invois penuh pakej ' + money_(CONFIG.PRICE) + '\n' +
+    'Sudah dibayar: ' + money_(verified) + '\n' +
+    'Baki perlu dibayar: ' + money_(balance) + '\n' +
+    'Status pada invois: ' + state + '\n\n' +
+    'Invois dihantar ke ' + d.email + ' (salinan ke ' + CONFIG.COPY_TO + '). Teruskan?', ui.ButtonSet.YES_NO);
   if (ok !== ui.Button.YES) return;
 
   const lock = LockService.getScriptLock();
@@ -647,9 +645,11 @@ function requestInvoice() {
     const invoiceNo = docNo_(CONFIG.INVOICE_PREFIX, d._ref, prevNos.length + 1);
     const issued = today_();
     const history = parsePayments_(d._payments);
-    const pdf = docPdf_('invoice', d, { no: invoiceNo, issued, history, verified, balance, due: amount, dueDate: due });
+    const dueDate = balance > 0 ? CONFIG.BALANCE_DUE : '';
+    const x = { no: invoiceNo, issued, history, verified, balance, due: balance, dueDate, state };
+    const pdf = docPdf_('invoice', d, x);
     const file = participantFolder_(d).createFile(pdf);
-    sendDocEmail_('invoice', d, { no: invoiceNo, amount, verified, balance, dueDate: due }, pdf);
+    sendDocEmail_('invoice', d, x, pdf);
     prevNos.push(invoiceNo);
     setCell_(sh, row, '_invoiceNo', prevNos.join('\n'), '@');
     setLink_(sh, row, '_invoicePdf', '📄 ' + invoiceNo, file.getUrl());
@@ -657,17 +657,23 @@ function requestInvoice() {
     const name = d.preferredName || d.fullName;
     const waText = 'Assalamualaikum ' + name + ' 🌷\n\n' +
       'As requested, your invoice ' + invoiceNo + ' for Journey with Purpose (' + d._ref + ') has been emailed to ' + d.email + '.\n\n' +
-      'Amount: ' + money_(amount) + '\nDue: ' + due + '\n' +
-      'Bank: ' + CONFIG.BANK + '\n\n' +
-      'We will send your official receipt once your payment is received. 🤍\n— Sirah Academy';
+      'Package: ' + money_(CONFIG.PRICE) + '\nPaid: ' + money_(verified) + '\n' +
+      (balance > 0
+        ? 'Balance due: ' + money_(balance) + ' by ' + CONFIG.BALANCE_DUE + '\nBank: ' + CONFIG.BANK + '\n'
+        : 'Status: PAID in full ✅\n') +
+      '\nJazakallahu khairan. 🤍\n— Sirah Academy';
     const waUrl = 'https://wa.me/' + waNumber_(d.phone) + '?text=' + encodeURIComponent(waText);
     setLink_(sh, row, '_wa', '💬 WhatsApp', waUrl);
     SpreadsheetApp.flush();
     showDone_('Invois dihantar', '✓ Invois ' + invoiceNo + ' dihantar', d.email,
-      'Jumlah diminta: <b>' + money_(amount) + '</b><br>Tarikh akhir: <b>' + esc_(due) + '</b>', file.getUrl(), '📄 Lihat invois', waUrl);
+      'Status: <b>' + state + '</b><br>Dibayar: <b>' + money_(verified) + '</b> · Baki: <b>' + money_(balance) + '</b>', file.getUrl(), '📄 Lihat invois', waUrl);
   } finally {
     lock.releaseLock();
   }
+}
+
+function invoiceState_(verified, balance) {
+  return balance <= 0 ? 'PAID' : (verified > 0 ? 'PARTIALLY PAID' : 'UNPAID');
 }
 
 /* ---------- E-mel ---------- */
@@ -678,15 +684,17 @@ function sendDocEmail_(mode, d, x, pdf) {
   const title = isR ? 'Payment received' : 'Invoice';
   const intro = isR
     ? 'Alhamdulillah, we have received and verified your ' + esc_(String(x.kind).toLowerCase()) + ' for <b>' + esc_(CONFIG.PACKAGE_NAME) + '</b>. Your official receipt is attached to this email.'
-    : 'As requested, please find attached your invoice for <b>' + esc_(CONFIG.PACKAGE_NAME) + '</b>.';
+    : 'As requested, please find attached your invoice for <b>' + esc_(CONFIG.PACKAGE_NAME) + '</b>. Payments already received are shown on the invoice.';
   const rows = isR
     ? row_('Receipt no.', x.no) + row_('Reference', d._ref) + row_('Amount received', money_(x.amount)) + row_('Total paid', money_(x.verified)) + row_('Balance', money_(x.balance))
-    : row_('Invoice no.', x.no) + row_('Reference', d._ref) + row_('Amount due', money_(x.amount)) + row_('Due', x.dueDate) + row_('Paid to date', money_(x.verified));
+    : row_('Invoice no.', x.no) + row_('Reference', d._ref) + row_('Package total', money_(CONFIG.PRICE)) + row_('Paid to date', money_(x.verified)) + row_('Balance due', money_(x.balance)) + row_('Status', x.state);
   const box = isR
     ? (x.balance > 0
       ? '<p style="background:#FFF4E8;border-radius:10px;padding:12px 14px">Your balance of <b>' + money_(x.balance) + '</b> is due by <b>' + CONFIG.BALANCE_DUE + '</b>.<br>' + CONFIG.BANK + '<br>Please share your payment slip with Ameera on WhatsApp once paid.</p>'
       : '<p style="background:#E9F5EE;border-radius:10px;padding:12px 14px"><b>Your package is now fully paid.</b> Jazakallahu khairan. We will share the briefing details and packing list soon.</p>')
-    : '<p style="background:#FFF4E8;border-radius:10px;padding:12px 14px">Please transfer <b>' + money_(x.amount) + '</b> to ' + CONFIG.BANK + '. We will send you an official receipt once it is received.</p>';
+    : (x.balance > 0
+      ? '<p style="background:#FFF4E8;border-radius:10px;padding:12px 14px">Please transfer the balance of <b>' + money_(x.balance) + '</b> by <b>' + CONFIG.BALANCE_DUE + '</b> to ' + CONFIG.BANK + '. We will send you an official receipt once it is received.</p>'
+      : '<p style="background:#E9F5EE;border-radius:10px;padding:12px 14px"><b>This invoice is fully paid.</b> Your official receipts serve as proof of payment.</p>');
   const html =
     '<div style="font-family:Georgia,serif;max-width:560px;margin:auto;background:#FBF5EE;border:1px solid #D9B76E;border-radius:18px;overflow:hidden">' +
     '<div style="background:#7B1832;color:#FFF4E8;padding:24px;text-align:center">' +
@@ -710,9 +718,9 @@ function docPdf_(mode, d, x) {
   const C = CONFIG.COMPANY, e = esc_;
   const isR = mode === 'receipt';
   const paidFull = x.balance <= 0;
-  const accent = isR ? (paidFull ? '#2F6B4F' : '#7B1832') : '#7B1832';
+  const accent = paidFull ? '#2F6B4F' : '#7B1832';
   const title = isR ? 'OFFICIAL RECEIPT' : 'INVOICE';
-  const statusTxt = isR ? (paidFull ? 'PAID IN FULL' : 'PAYMENT RECEIVED') : 'AMOUNT DUE ' + money_(x.due);
+  const statusTxt = isR ? (paidFull ? 'PAID IN FULL' : 'PAYMENT RECEIVED') : x.state;
   const bankParts = String(CONFIG.BANK).split('·').map(s => s.trim());
   const pays = x.history.length
     ? x.history.map((h, i) => `<tr${i % 2 ? ' class="alt"' : ''}><td>${e(niceDate_(h.date))}</td><td>${e(h.kind)}</td><td class="muted">${e(h.receipt)}</td><td class="r">${money_(h.amount)}</td></tr>`).join('')
@@ -721,8 +729,10 @@ function docPdf_(mode, d, x) {
   const hero = isR
     ? `<div class="hero"><div class="lbl">Amount received</div><div class="big">${money_(x.received)}</div>
         <div class="small">Being ${e(String(x.kind).toLowerCase())} for <b>${e(CONFIG.PACKAGE_NAME)}</b> (${e(CONFIG.TRAVEL_DATES)}). Received by bank transfer on ${e(niceDate_(x.issued))}.</div></div>`
-    : `<div class="hero"><div class="lbl">Amount due</div><div class="big">${money_(x.due)}</div>
-        <div class="small">Due: <b>${e(x.dueDate)}</b> · For <b>${e(CONFIG.PACKAGE_NAME)}</b> (${e(CONFIG.TRAVEL_DATES)})</div></div>`;
+    : `<table class="items"><tr><th>Description</th><th class="r" style="width:110px">Amount</th></tr>
+        <tr><td><b>${e(CONFIG.PACKAGE_NAME)}</b><br><span class="small muted">${e(CONFIG.TRAVEL_DATES)} · 10 days, 9 nights · Per person, as per the published itinerary and package inclusions</span></td><td class="r">${money_(CONFIG.PRICE)}</td></tr></table>
+       <div class="hero"><div class="lbl">${paidFull ? 'Amount due' : 'Balance due'}</div><div class="big">${money_(x.balance)}</div>
+        <div class="small">${paidFull ? '<b>Paid in full</b> · Thank you.' : 'Due by <b>' + e(x.dueDate) + '</b>' + (x.verified > 0 ? ' · ' + money_(x.verified) + ' already received (see below)' : '')}</div></div>`;
 
   const html = `<html><head><style>
   @page{margin:0}
@@ -803,30 +813,30 @@ function docPdf_(mode, d, x) {
   <table class="bottom"><tr>
     <td style="width:52%;padding-right:14px">
       <div class="bank">
-        <div class="lbl">${isR && paidFull ? 'Paid to' : (isR ? 'How to pay the balance' : 'Pay to')}</div>
+        <div class="lbl">${paidFull ? 'Paid to' : (isR ? 'How to pay the balance' : 'Pay to')}</div>
         <table>
           <tr><td class="k">Bank</td><td><b>${e(bankParts[0] || '')}</b></td></tr>
           <tr><td class="k">Account name</td><td><b>${e(bankParts[1] || '')}</b></td></tr>
           <tr><td class="k">Account no.</td><td><b>${e(bankParts[2] || '')}</b></td></tr>
         </table>
-        ${isR && paidFull ? '' : '<div class="small muted" style="margin-top:6px">' + (isR ? 'After transferring, please share your payment slip with Ameera on WhatsApp (+60 11-4955 7037).' : 'An official receipt will be issued once your payment is received.') + '</div>'}
+        ${paidFull ? '' : '<div class="small muted" style="margin-top:6px">' + (isR ? 'After transferring, please share your payment slip with Ameera on WhatsApp (+60 11-4955 7037).' : 'An official receipt will be issued once your payment is received.') + '</div>'}
       </div>
     </td>
     <td style="width:48%">
       <table class="sum">
         <tr class="line"><td>Package total</td><td class="r">${money_(CONFIG.PRICE)}</td></tr>
         <tr class="line"><td>Total paid</td><td class="r">${money_(x.verified)}</td></tr>
-        <tr class="due"><td>${isR ? (paidFull ? 'Balance' : 'Balance remaining') : 'Amount due now'}</td><td class="r">${money_(isR ? x.balance : x.due)}</td></tr>
+        <tr class="due"><td>${paidFull ? 'Balance' : (isR ? 'Balance remaining' : 'Balance due')}</td><td class="r">${money_(x.balance)}</td></tr>
       </table>
-      ${isR && !paidFull ? '<div class="small" style="text-align:right;margin-top:6px;color:#7B1832"><b>Balance due by ' + e(CONFIG.BALANCE_DUE) + '</b></div>' : ''}
-      ${!isR && x.due < x.balance ? '<div class="small muted" style="text-align:right;margin-top:6px">Balance after this payment: ' + money_(x.balance - x.due) + '</div>' : ''}
+      ${!paidFull ? '<div class="small" style="text-align:right;margin-top:6px;color:#7B1832"><b>Balance due by ' + e(CONFIG.BALANCE_DUE) + '</b></div>' : ''}
     </td>
   </tr></table>
 
   <div class="note">${isR
     ? (paidFull ? '<b>Jazakallahu khairan.</b> Your package has been paid in full. We look forward to journeying with you, insya-Allah.'
                 : '<b>Thank you for your payment.</b> Your seat is reserved. Full payment by ' + e(CONFIG.BALANCE_DUE) + ' lets us issue flight tickets, confirm hotels and process your umrah visa on time.')
-    : '<b>This invoice is a request for payment.</b> An official receipt will be issued once payment is received.'}
+    : (paidFull ? '<b>This invoice has been paid in full.</b> Official receipts were issued for each payment received.'
+                : (x.verified > 0 ? '<b>Payments received have been deducted.</b>' : '<b>This invoice is a request for payment.</b>') + ' Please pay the balance by ' + e(CONFIG.BALANCE_DUE) + '. An official receipt will be issued once payment is received.')}
     <br><span class="muted">Cancellation charges apply as per the cancellation policy agreed at registration.</span></div>
 
   <div class="foot"><b>Journey with Purpose</b> · Sirah Academy × Egypt Malaya Tours<br>This is a computer-generated ${isR ? 'receipt' : 'invoice'} and requires no signature.</div>
