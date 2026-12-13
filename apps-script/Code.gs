@@ -375,6 +375,7 @@ function setup() {
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('✦ Sirah Academy')
     .addItem('Semak & sahkan bayaran', 'openVerify')
+    .addItem('Sahkan bayaran (mod ringkas)', 'quickConfirm')
     .addItem('Hantar semula invois terakhir', 'resendInvoice')
     .addItem('Buka WhatsApp peserta', 'openWhatsApp')
     .addToUi();
@@ -495,7 +496,8 @@ function openVerify() {
       wa=r.waUrl;
       document.getElementById('form').style.display='none';document.getElementById('done').style.display='block';
       document.getElementById('doneTxt').innerHTML='<b>✓ '+r.invoiceNo+' dihantar</b> ke '+r.email+'<br>Status: <b>'+r.status+'</b><br>Jumlah disahkan: <b>'+r.verified+'</b> · Baki: <b>'+r.balance+'</b><br><a class="lnk" href="'+r.pdfUrl+'" target="_blank">📄 Lihat invois</a>';
-    }).withFailureHandler(function(e){b.disabled=false;b.textContent='✓ Sahkan & hantar invois';document.getElementById('err').textContent='Gagal: '+(e.message||e)}).confirmPayment(${ctx.row},{
+    }).withFailureHandler(function(e){b.disabled=false;b.textContent='✓ Sahkan & hantar invois';var m=String(e.message||e);
+      document.getElementById('err').innerHTML='Gagal: '+m+(m.indexOf('PERMISSION_DENIED')>-1?'<br><b>Punca biasa:</b> lebih dari satu akaun Google log masuk dalam pelayar ini. Tutup tetingkap ini dan guna menu <b>✦ Sirah Academy → Sahkan bayaran (mod ringkas)</b>, atau buka Sheet dalam profil Chrome yang hanya log masuk akaun Serene.':'')}).confirmPayment(${ctx.row},{
       kind:document.getElementById('kind').value, amount:amt, date:document.getElementById('date').value, note:document.getElementById('note').value
     });
   }
@@ -706,6 +708,38 @@ function invoicePdf_(d, x) {
   <div class="foot"><b>Journey with Purpose</b> · Sirah Academy × Egypt Malaya Tours<br>This is a computer-generated invoice and requires no signature.</div>
   </div></body></html>`;
   return HtmlService.createHtmlOutput(html).getBlob().getAs('application/pdf').setName(x.invoiceNo + ' - ' + String(d.fullName).slice(0, 50) + '.pdf');
+}
+
+/* ---------- Mod ringkas (tanpa tetingkap HTML; selamat untuk pelbagai akaun) ---------- */
+
+function quickConfirm() {
+  const ui = SpreadsheetApp.getUi();
+  let ctx;
+  try { ctx = selectedRow_(); } catch (e) { ui.alert(e.message); return; }
+  const d = rowData_(ctx.sh, ctx.row);
+  const verified = num_(d._verified);
+  const balance = Math.max(0, CONFIG.PRICE - verified);
+  const firstTime = verified === 0;
+  const head = d._ref + ' · ' + d.fullName;
+  const info = 'Pilihan semasa daftar: ' + d.payType + ' · dituntut ' + money_(d.amountPaid) + ' (' + d.payDate + ')\n' +
+    'Sudah disahkan: ' + money_(verified) + ' · Baki semasa: ' + money_(balance) + '\n' +
+    (d._f_receipt ? 'Resit: ' + d._f_receipt + '\n' : '') +
+    '\nTaip jumlah yang DITERIMA dalam bank (RM):';
+  const r = ui.prompt('Sahkan bayaran · ' + head, info, ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const amount = num_(r.getResponseText());
+  if (amount <= 0) { ui.alert('Jumlah tidak sah. Tiada apa-apa diubah.'); return; }
+  const kind = firstTime ? (amount >= CONFIG.PRICE ? 'Full payment' : 'Deposit') : (amount >= balance ? 'Balance payment' : 'Other payment');
+  const ok = ui.alert('Sahkan ' + kind + ' ' + money_(amount) + '?',
+    'Invois akan dijana dan dihantar ke ' + d.email + '.\nBaki selepas ini: ' + money_(Math.max(0, balance - amount)), ui.ButtonSet.YES_NO);
+  if (ok !== ui.Button.YES) return;
+  const res = confirmPayment(ctx.row, { kind: kind, amount: amount, note: '' });
+  const html = '<div style="font-family:Arial;font-size:13px;padding:6px 4px">' +
+    '<p style="margin:0 0 8px"><b>✓ ' + esc_(res.invoiceNo) + ' dihantar</b> ke ' + esc_(res.email) + '</p>' +
+    '<p style="margin:0 0 14px">Status: <b>' + esc_(res.status) + '</b><br>Jumlah disahkan: <b>' + esc_(res.verified) + '</b> · Baki: <b>' + esc_(res.balance) + '</b></p>' +
+    '<a href="' + esc_(res.waUrl) + '" target="_blank" style="display:block;text-align:center;padding:11px;background:#1F8F4E;color:#fff;border-radius:999px;text-decoration:none;font-weight:bold;margin-bottom:8px">💬 Hantar WhatsApp kepada peserta</a>' +
+    '<a href="' + esc_(res.pdfUrl) + '" target="_blank" style="display:block;text-align:center;padding:10px;border:1px solid #D9B76E;color:#7B1832;border-radius:999px;text-decoration:none;font-weight:bold">📄 Lihat invois</a></div>';
+  ui.showModalDialog(HtmlService.createHtmlOutput(html).setWidth(380).setHeight(230), 'Bayaran disahkan');
 }
 
 /* ---------- Butang lain ---------- */
