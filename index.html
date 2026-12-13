@@ -256,6 +256,14 @@ body.ready .hero-title .l span{transform:none}
 .tl-i.hot small{color:var(--maroon)}
 .tl-i b{display:block;font-family:var(--serif);font-size:1.3rem;color:var(--maroon-ink);line-height:1.25}
 .tl-i span{font-size:.86rem;color:var(--muted)}
+.cxt{width:100%;border-collapse:collapse;font-size:.9rem}
+.cxt th{text-align:left;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);font-weight:600;padding:0 10px 8px 0;border-bottom:1px solid var(--line)}
+.cxt td{padding:11px 10px 11px 0;border-bottom:1px solid #F0E5D8;vertical-align:top;color:var(--maroon-ink)}
+.cxt td:first-child{font-weight:600;width:44%}
+.cxt td:last-child{color:var(--maroon)}
+.plan-card .note{font-size:.84rem;color:var(--muted);background:var(--cream);border-left:3px solid var(--gold);border-radius:8px;padding:10px 12px;margin:14px 0 0}
+.plan-card.wide{grid-column:1/-1}
+.oterms{margin:0;padding-left:20px;display:grid;grid-template-columns:1fr 1fr;gap:8px 28px;font-size:.92rem;color:var(--maroon-ink)}
 .cx{display:grid;grid-template-columns:130px 1fr 120px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #F0E5D8}
 .cx-l b{display:block;font-size:.88rem;color:var(--maroon-ink)}
 .cx-l small{font-size:.74rem;color:var(--muted)}
@@ -462,6 +470,7 @@ html{scroll-padding-top:84px}
   .sessions .sl{grid-column:2;border-left:0;padding-left:0}
   .operator .op-logo{height:90px}
   .logi,.plan{grid-template-columns:1fr}
+  .oterms{grid-template-columns:1fr}
   .cx{grid-template-columns:1fr auto}
   .cx-bar{grid-column:1/-1;grid-row:2}
 }
@@ -784,12 +793,27 @@ html{scroll-padding-top:84px}
         </div>
       </div>
       <div class="plan-card">
-        <h3>If you need to cancel</h3>
-        <p class="sub">We understand plans sometimes change. Charges depend on when you cancel:</p>
-        <div class="cx"><div class="cx-l"><b>30 days or more</b><small>before departure</small></div><div class="cx-bar"><span style="width:36%"></span></div><div class="cx-v">RM5,000 deposit</div></div>
-        <div class="cx"><div class="cx-l"><b>15 – 29 days</b><small>before departure</small></div><div class="cx-bar"><span style="width:75%"></span></div><div class="cx-v">75% of package</div></div>
-        <div class="cx"><div class="cx-l"><b>14 days or less</b><small>before departure</small></div><div class="cx-bar"><span style="width:100%"></span></div><div class="cx-v">100% of package</div></div>
-        <p class="sub" style="margin-top:12px">Cancellations must be made in writing. The full terms are shown before you submit the form.</p>
+        <h3>Cancellation policy</h3>
+        <p class="sub">In the event of cancellation by the participant:</p>
+        <table class="cxt">
+          <thead><tr><th>When you cancel</th><th>What is charged</th></tr></thead>
+          <tbody>
+            <tr><td>30 days or more before departure</td><td>MYR5,000 deposit will be retained</td></tr>
+            <tr><td>15–29 days before departure</td><td>75% of the total package price will be charged</td></tr>
+            <tr><td>14 days or less before departure</td><td>100% of the total package price will be charged</td></tr>
+          </tbody>
+        </table>
+        <p class="note">All cancellations must be submitted in writing. Any refund, where applicable, will be subject to actual non-recoverable costs, supplier terms and applicable regulations.</p>
+      </div>
+      <div class="plan-card wide">
+        <h3>Other terms</h3>
+        <ol class="oterms">
+          <li>Changes of participant names are subject to airline and hotel approval and applicable charges.</li>
+          <li>Visa rejection and unforeseen circumstances will be reviewed on a case-by-case basis.</li>
+          <li>In the event of cancellation by the organiser, participants will be informed of the applicable refund arrangements.</li>
+          <li>Any additional costs arising from circumstances beyond the organiser's control will be communicated to participants.</li>
+        </ol>
+        <p class="sub" style="margin:12px 0 0">Thank you for your understanding and cooperation.</p>
       </div>
     </div>
   </div>
@@ -955,12 +979,12 @@ const CONFIG = {
   BALANCE_DUE: '10 January 2027',
   REG_CLOSE: '2027-01-09T23:59:59+08:00',
   TERMS: [
-    'Your package price and seat are confirmed only once your RM5,000 deposit is received.',
-    'The balance of RM8,899 must be paid in full by <b>10 January 2027</b>, so flights, hotels, visas and logistics can be arranged on time.',
-    'If you cancel: 30 days or more before departure, the RM5,000 deposit is retained; 15–29 days before departure, 75% of the package price is charged; 14 days or less, 100% is charged.',
-    'Cancellations must be submitted in writing. Any refund, where applicable, is subject to actual non-recoverable costs, supplier terms and applicable regulations.',
+    '<b>Payment:</b> Total package MYR13,899 per person. Deposit of MYR5,000 upon registration confirmation. Remaining balance of MYR8,899 to be settled by <b>10 January 2027</b>. Full payment must be completed by 10 January 2027 to allow sufficient time for flight ticket issuance, hotel arrangements, visa processing and other travel logistics.',
+    '<b>Cancellation by the participant:</b> 30 days or more before departure, the MYR5,000 deposit will be retained. 15–29 days before departure, 75% of the total package price will be charged. 14 days or less before departure, 100% of the total package price will be charged.',
+    'All cancellations must be submitted in writing. Any refund, where applicable, will be subject to actual non-recoverable costs, supplier terms and applicable regulations.',
     'Changes of participant names are subject to airline and hotel approval and applicable charges.',
-    'Visa rejection and unforeseen circumstances will be reviewed case by case. If the organiser cancels, participants will be informed of the applicable refund arrangements.',
+    'Visa rejection and unforeseen circumstances will be reviewed on a case-by-case basis.',
+    'In the event of cancellation by the organiser, participants will be informed of the applicable refund arrangements.',
     'Any additional costs arising from circumstances beyond the organiser\'s control will be communicated to participants.',
     'Your passport must be valid for at least 6 months from the return date (10 February 2027). Ramadan dates are subject to Saudi Arabia\'s moon-sighting announcement.'
   ],
