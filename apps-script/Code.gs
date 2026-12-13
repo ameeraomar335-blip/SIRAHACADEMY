@@ -178,7 +178,7 @@ function submitRegistration(payload) {
   try {
     const sh = getSheet_();
     const row = sh.getLastRow() + 1;
-    const ref = CONFIG.REF_PREFIX + String(row - 1).padStart(3, '0');
+    const ref = CONFIG.REF_PREFIX + String(nextRefNo_(sh)).padStart(3, '0');
     const tz = Session.getScriptTimeZone();
 
     // Folder peserta
@@ -266,6 +266,15 @@ function getSheet_() {
     sh.setColumnWidths(1, headers.length, 150);
   }
   return sh;
+}
+
+// No. rujukan seterusnya = nombor terbesar sedia ada + 1 (selamat walaupun ada baris dipadam)
+function nextRefNo_(sh) {
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return 1;
+  const refs = sh.getRange(2, colIndex_('_ref'), n, 1).getValues().flat();
+  const nums = refs.map(r => Number(String(r).replace(CONFIG.REF_PREFIX, '')) || 0);
+  return Math.max(0, ...nums) + 1;
 }
 
 function colIndex_(key) {
@@ -455,6 +464,7 @@ function openVerify() {
   let ctx;
   try { ctx = selectedRow_(); } catch (e) { SpreadsheetApp.getUi().alert(e.message); return; }
   const d = rowData_(ctx.sh, ctx.row);
+  try { checkPayable_(d); } catch (e) { SpreadsheetApp.getUi().alert(e.message); return; }
   const verified = num_(d._verified);
   const claimed = num_(d.amountPaid);
   const balance = Math.max(0, CONFIG.PRICE - verified);
@@ -542,6 +552,7 @@ function confirmPayment(row, p) {
     if (!d._ref) throw new Error('Baris ini tiada no. rujukan.');
     const amount = num_(p.amount);
     if (amount <= 0) throw new Error('Jumlah tidak sah.');
+    checkPayable_(d, amount);
     const dateStr = p.date || today_();
 
     const history = parsePayments_(d._payments);
@@ -589,6 +600,7 @@ function quickConfirm() {
   let ctx;
   try { ctx = selectedRow_(); } catch (e) { ui.alert(e.message); return; }
   const d = rowData_(ctx.sh, ctx.row);
+  try { checkPayable_(d); } catch (e) { ui.alert(e.message); return; }
   const verified = num_(d._verified);
   const balance = Math.max(0, CONFIG.PRICE - verified);
   const firstTime = verified === 0;
@@ -600,6 +612,7 @@ function quickConfirm() {
   if (r.getSelectedButton() !== ui.Button.OK) return;
   const amount = num_(r.getResponseText());
   if (amount <= 0) { ui.alert('Jumlah tidak sah. Tiada apa-apa diubah.'); return; }
+  try { checkPayable_(d, amount); } catch (e) { ui.alert(e.message + '\nTiada apa-apa diubah.'); return; }
   const kind = firstTime ? (amount >= CONFIG.PRICE ? 'Full payment' : 'Deposit') : (amount >= balance ? 'Balance payment' : 'Other payment');
   const ok = ui.alert('Sahkan ' + kind + ' ' + money_(amount) + '?',
     'Resit akan dijana dan dihantar ke ' + d.email + ' (salinan ke ' + CONFIG.COPY_TO + ').\nBaki selepas ini: ' + money_(Math.max(0, balance - amount)), ui.ButtonSet.YES_NO);
@@ -608,6 +621,14 @@ function quickConfirm() {
   showDone_('Bayaran disahkan', '✓ Resit ' + res.receiptNo + ' dihantar', res.email,
     'Status: <b>' + esc_(res.status) + '</b><br>Jumlah disahkan: <b>' + esc_(res.verified) + '</b> · Baki: <b>' + esc_(res.balance) + '</b>',
     res.pdfUrl, '📄 Lihat resit', res.waUrl);
+}
+
+// Halang kesilapan: peserta batal, sudah bayar penuh, atau jumlah melebihi baki
+function checkPayable_(d, amount) {
+  if (d._status === CONFIG.CANCELLED_STATUS) throw new Error('Status peserta ini "' + CONFIG.CANCELLED_STATUS + '". Tukar status dahulu jika peserta diaktifkan semula.');
+  const balance = Math.max(0, CONFIG.PRICE - num_(d._verified));
+  if (balance <= 0) throw new Error('Peserta ini sudah bayar penuh. Guna "Hantar semula resit terakhir" jika perlu bukti bayaran.');
+  if (amount !== undefined && amount > balance) throw new Error('Jumlah ' + money_(amount) + ' melebihi baki ' + money_(balance) + '. Semak semula jumlah. Untuk bayaran kumpulan, sahkan setiap peserta pada baris masing-masing.');
 }
 
 function showDone_(title, head, email, body, pdfUrl, pdfLabel, waUrl) {
@@ -629,6 +650,7 @@ function requestInvoice() {
   const verified = num_(d._verified);
   const balance = Math.max(0, CONFIG.PRICE - verified);
   const state = invoiceState_(verified, balance);
+  if (d._status === CONFIG.CANCELLED_STATUS) { ui.alert('Status peserta ini "' + CONFIG.CANCELLED_STATUS + '". Invois tidak dijana.'); return; }
   const ok = ui.alert('Jana invois · ' + d._ref + ' · ' + d.fullName,
     'Invois penuh pakej ' + money_(CONFIG.PRICE) + '\n' +
     'Sudah dibayar: ' + money_(verified) + '\n' +
