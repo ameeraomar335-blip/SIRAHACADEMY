@@ -589,53 +589,121 @@ function sendInvoiceEmail_(d, x, pdf) {
 function invoicePdf_(d, x) {
   const C = CONFIG.COMPANY, e = esc_;
   const paidFull = x.balance <= 0;
-  const lines = [C.regNo ? 'Reg. No. ' + C.regNo : '', C.address, [C.phone, C.email].filter(Boolean).join(' · ')].filter(Boolean).map(e).join('<br>');
+  const accent = paidFull ? '#2F6B4F' : '#7B1832';
+  const statusTxt = paidFull ? 'PAID IN FULL' : 'DEPOSIT RECEIVED';
+  const bankParts = String(CONFIG.BANK).split('·').map(s => s.trim());
   const html = `<html><head><style>
-  body{font-family:Arial,Helvetica,sans-serif;color:#2E2224;font-size:11pt;margin:0}
-  .top{background:#fff;padding:24px 34px 18px;border-bottom:4px solid #7B1832}.bar{height:3px;background:#D9B76E}
-  .top table{width:100%}.logo{height:84px;margin-bottom:10px}.co{font-size:12pt;font-weight:bold;letter-spacing:1px;color:#1F2F5C}
-  .co small{display:block;font-size:8.5pt;font-weight:normal;color:#5E5A5B;letter-spacing:0;margin-top:3px;line-height:1.5}
-  .inv{text-align:right;vertical-align:top}.inv b{font-size:24pt;letter-spacing:4px;color:#7B1832}.inv span{color:#3B2A2C}
-  .wrap{padding:24px 34px}
-  .meta{width:100%;margin-bottom:18px}.meta td{vertical-align:top;font-size:10pt;line-height:1.6}
-  .lbl{color:#B8893B;font-size:8.5pt;letter-spacing:1.5px;text-transform:uppercase;font-weight:bold}
-  table.items{width:100%;border-collapse:collapse;margin-top:6px}
-  .items th{background:#FBF1E6;color:#7B1832;text-align:left;font-size:9pt;letter-spacing:1px;text-transform:uppercase;padding:9px 10px;border-bottom:2px solid #D9B76E}
-  .items td{padding:10px;border-bottom:1px solid #EEE2D3;font-size:10.5pt;vertical-align:top}
-  .r{text-align:right;white-space:nowrap}.w{width:130px}.items th.r{text-align:right}.muted{color:#7D6A6B;font-size:9pt}
-  .tot{width:55%;margin-left:45%;border-collapse:collapse;margin-top:14px}
-  .tot td{padding:7px 10px;font-size:10.5pt}.tot tr.big td{background:#7B1832;color:#fff;font-weight:bold;font-size:12pt}
-  .stamp{display:inline-block;border:2px solid ${paidFull ? '#2F6B4F' : '#B8893B'};color:${paidFull ? '#2F6B4F' : '#8A6324'};padding:6px 14px;border-radius:6px;font-weight:bold;letter-spacing:2px;font-size:10pt;margin-top:4px}
-  .box{background:#FBF5EE;border:1px solid #EBD9AE;border-radius:8px;padding:12px 14px;margin-top:18px;font-size:9.5pt;line-height:1.6}
-  .foot{margin-top:22px;font-size:8.5pt;color:#7D6A6B;text-align:center}
-  </style></head><body>
-  <div class="top"><table><tr>
-    <td style="vertical-align:top">${INVOICE_LOGO ? '<img class="logo" src="data:image/png;base64,' + INVOICE_LOGO + '">' : ''}<div class="co">${e(C.name)}<small>${lines}</small></div></td>
-    <td class="inv"><b>INVOICE</b><br><span style="font-size:10pt">${e(x.invoiceNo)}</span></td>
-  </tr></table></div><div class="bar"></div>
-  <div class="wrap">
-    <table class="meta"><tr>
-      <td style="width:50%"><div class="lbl">Bill to</div><b>${e(d.fullName)}</b><br>${e(d.address).replace(/\n/g, '<br>')}<br>${e(d.phone)}<br>${e(d.email)}</td>
-      <td style="width:50%" class="r"><div class="lbl">Invoice date</div>${e(niceDate_(x.issued))}<br><div class="lbl" style="margin-top:8px">Booking reference</div>${e(d._ref)}<br><span class="stamp">${paidFull ? 'PAID IN FULL' : 'DEPOSIT RECEIVED'}</span></td>
-    </tr></table>
-    <table class="items">
-      <tr><th>Description</th><th class="r" style="width:50px">Qty</th><th class="r w">Amount</th></tr>
-      <tr><td><b>${e(CONFIG.PACKAGE_NAME)}</b><br><span class="muted">${e(CONFIG.TRAVEL_DATES)} · Package per person · Flights, hotels, full board, umrah visa, transport and 5 exclusive sessions with Ustazah Nabihah</span></td><td class="r">1</td><td class="r">${money_(CONFIG.PRICE)}</td></tr>
-    </table>
-    <table class="items" style="margin-top:16px">
-      <tr><th>Payments received</th><th>Type</th><th class="r w">Amount</th></tr>
-      ${x.history.map(h => `<tr><td>${e(niceDate_(h.date))}<br><span class="muted">${e(h.invoice)}</span></td><td>${e(h.kind)}</td><td class="r">${money_(h.amount)}</td></tr>`).join('')}
-    </table>
-    <table class="tot">
-      <tr><td>Package total</td><td class="r">${money_(CONFIG.PRICE)}</td></tr>
-      <tr><td>Total paid</td><td class="r">${money_(x.verified)}</td></tr>
-      <tr class="big"><td>Balance due</td><td class="r">${money_(x.balance)}</td></tr>
-    </table>
-    <div class="box">${paidFull
-      ? '<b>Thank you.</b> Your package has been paid in full. We look forward to journeying with you, insya-Allah.'
-      : '<b>Balance due by ' + e(CONFIG.BALANCE_DUE) + '.</b><br>Please transfer to ' + e(CONFIG.BANK) + ', then share your payment slip with Ameera on WhatsApp (+60 11-4955 7037).'}
-      <br><span class="muted">Cancellation charges apply as per the cancellation policy agreed at registration.</span></div>
-    <div class="foot">Journey with Purpose · Sirah Academy × Egypt Malaya Tours<br>This is a computer-generated invoice. No signature is required.</div>
+  @page{margin:0}
+  body{font-family:Arial,Helvetica,sans-serif;color:#2B2326;font-size:10pt;margin:0}
+  table{border-collapse:collapse}
+  .page{padding:30px 38px 24px}
+  .lbl{color:#A07A34;font-size:7.5pt;letter-spacing:1.6px;text-transform:uppercase;font-weight:bold;margin-bottom:4px}
+  .muted{color:#7A6E70}.small{font-size:8.5pt}
+  .r{text-align:right;white-space:nowrap}
+  /* header */
+  .hd{width:100%}.hd td{vertical-align:top}
+  .logo{height:78px}
+  .co{font-size:11pt;font-weight:bold;color:#1F2F5C;letter-spacing:.6px;margin-top:6px}
+  .coinfo{font-size:8pt;color:#6B6466;line-height:1.55;margin-top:2px}
+  .title{font-size:28pt;font-weight:bold;letter-spacing:6px;color:#7B1832;text-align:right;line-height:1}
+  .meta{margin-top:12px;margin-left:auto;border:1px solid #EADBC4;border-radius:8px}
+  .meta td{padding:5px 12px;font-size:9pt}.meta td.k{color:#7A6E70}.meta td.v{text-align:right;font-weight:bold}
+  .status{display:inline-block;margin-top:10px;background:${accent};color:#fff;font-weight:bold;font-size:8.5pt;letter-spacing:2px;padding:6px 14px;border-radius:999px}
+  .rule{height:4px;background:#7B1832;margin:20px 0 0}.rule2{height:2px;background:#D9B76E;margin:0 0 20px}
+  /* parties */
+  .two{width:100%}.two td{vertical-align:top;width:50%}
+  .panel{background:#FBF6F0;border:1px solid #EFE3D3;border-radius:10px;padding:12px 14px;line-height:1.55}
+  .panel b.n{font-size:11pt;color:#2B2326}
+  /* items */
+  .items{width:100%;margin-top:18px}
+  .items th{background:#7B1832;color:#fff;font-size:8pt;letter-spacing:1.4px;text-transform:uppercase;text-align:left;padding:9px 12px}
+  .items th.r{text-align:right}
+  .items td{padding:11px 12px;border-bottom:1px solid #EFE3D3;vertical-align:top;font-size:10pt}
+  .items tr.alt td{background:#FCF9F5}
+  .desc b{font-size:10.5pt}
+  /* bottom */
+  .bottom{width:100%;margin-top:18px}.bottom td{vertical-align:top}
+  .bank{background:#FBF6F0;border:1px solid #EFE3D3;border-radius:10px;padding:12px 14px}
+  .bank table td{padding:2px 0;font-size:9pt}.bank table td.k{color:#7A6E70;padding-right:12px}
+  .sum{width:100%}
+  .sum td{padding:7px 12px;font-size:10pt}
+  .sum tr.line td{border-bottom:1px solid #EFE3D3}
+  .sum tr.due td{background:${accent};color:#fff;font-weight:bold;font-size:12.5pt;padding:11px 12px}
+  .note{margin-top:16px;border-left:4px solid #D9B76E;background:#FFFBF4;padding:10px 14px;font-size:9pt;line-height:1.55}
+  .foot{margin-top:22px;border-top:1px solid #EFE3D3;padding-top:10px;font-size:8pt;color:#7A6E70;text-align:center;line-height:1.6}
+  .foot b{color:#7B1832}
+  </style></head><body><div class="page">
+
+  <table class="hd"><tr>
+    <td style="width:58%">
+      ${INVOICE_LOGO ? '<img class="logo" src="data:image/png;base64,' + INVOICE_LOGO + '">' : ''}
+      <div class="co">${e(C.name)}</div>
+      <div class="coinfo">${C.regNo ? 'Reg. No. ' + e(C.regNo) + '<br>' : ''}${e(C.address)}${C.address ? '<br>' : ''}${e([C.phone, C.email].filter(Boolean).join('  ·  '))}</div>
+    </td>
+    <td style="width:42%;text-align:right">
+      <div class="title">INVOICE</div>
+      <table class="meta">
+        <tr><td class="k">Invoice no.</td><td class="v">${e(x.invoiceNo)}</td></tr>
+        <tr><td class="k">Date</td><td class="v">${e(niceDate_(x.issued))}</td></tr>
+        <tr><td class="k">Booking ref.</td><td class="v">${e(d._ref)}</td></tr>
+      </table>
+      <span class="status">${statusTxt}</span>
+    </td>
+  </tr></table>
+  <div class="rule"></div><div class="rule2"></div>
+
+  <table class="two"><tr>
+    <td style="padding-right:8px"><div class="panel">
+      <div class="lbl">Billed to</div>
+      <b class="n">${e(d.fullName)}</b><br>
+      <span class="small">${e(d.address).replace(/\n/g, '<br>')}<br>${e(d.phone)}  ·  ${e(d.email)}</span>
+    </div></td>
+    <td style="padding-left:8px"><div class="panel">
+      <div class="lbl">Trip</div>
+      <b class="n">Journey with Purpose</b><br>
+      <span class="small">Egypt · Madinah · Makkah<br>${e(CONFIG.TRAVEL_DATES)} · 10 days, 9 nights<br>With Ustazah Nabihah · Operated by Egypt Malaya Tours</span>
+    </div></td>
+  </tr></table>
+
+  <table class="items">
+    <tr><th>Description</th><th class="r" style="width:40px">Qty</th><th class="r" style="width:110px">Unit price</th><th class="r" style="width:110px">Amount</th></tr>
+    <tr><td class="desc"><b>${e(CONFIG.PACKAGE_NAME)}</b><br><span class="muted small">Package per person: international flights, hotels in Cairo, Madinah &amp; Makkah, full board, umrah visa, private transport, entrance fees and 5 exclusive sessions with Ustazah Nabihah</span></td>
+      <td class="r">1</td><td class="r">${money_(CONFIG.PRICE)}</td><td class="r"><b>${money_(CONFIG.PRICE)}</b></td></tr>
+  </table>
+
+  <table class="items" style="margin-top:14px">
+    <tr><th>Payment received</th><th>Type</th><th>Reference</th><th class="r" style="width:110px">Amount</th></tr>
+    ${x.history.map((h, i) => `<tr${i % 2 ? ' class="alt"' : ''}><td>${e(niceDate_(h.date))}</td><td>${e(h.kind)}</td><td class="muted">${e(h.invoice)}</td><td class="r">${money_(h.amount)}</td></tr>`).join('')}
+  </table>
+
+  <table class="bottom"><tr>
+    <td style="width:52%;padding-right:14px">
+      <div class="bank">
+        <div class="lbl">${paidFull ? 'Paid to' : 'How to pay the balance'}</div>
+        <table>
+          <tr><td class="k">Bank</td><td><b>${e(bankParts[0] || '')}</b></td></tr>
+          <tr><td class="k">Account name</td><td><b>${e(bankParts[1] || '')}</b></td></tr>
+          <tr><td class="k">Account no.</td><td><b>${e(bankParts[2] || '')}</b></td></tr>
+        </table>
+        ${paidFull ? '' : '<div class="small muted" style="margin-top:6px">After transferring, please share your payment slip with Ameera on WhatsApp (+60 11-4955 7037).</div>'}
+      </div>
+    </td>
+    <td style="width:48%">
+      <table class="sum">
+        <tr class="line"><td>Package total</td><td class="r">${money_(CONFIG.PRICE)}</td></tr>
+        <tr class="line"><td>Total paid</td><td class="r">${money_(x.verified)}</td></tr>
+        <tr class="due"><td>${paidFull ? 'Balance' : 'Balance due'}</td><td class="r">${money_(x.balance)}</td></tr>
+      </table>
+      ${paidFull ? '' : '<div class="small" style="text-align:right;margin-top:6px;color:#7B1832"><b>Due by ' + e(CONFIG.BALANCE_DUE) + '</b></div>'}
+    </td>
+  </tr></table>
+
+  <div class="note">${paidFull
+    ? '<b>Jazakallahu khairan.</b> Your package has been paid in full. We look forward to journeying with you, insya-Allah.'
+    : '<b>Thank you for your deposit.</b> Your seat is reserved. Full payment by ' + e(CONFIG.BALANCE_DUE) + ' lets us issue flight tickets, confirm hotels and process your umrah visa on time.'}
+    <br><span class="muted">Cancellation charges apply as per the cancellation policy agreed at registration.</span></div>
+
+  <div class="foot"><b>Journey with Purpose</b> · Sirah Academy × Egypt Malaya Tours<br>This is a computer-generated invoice and requires no signature.</div>
   </div></body></html>`;
   return HtmlService.createHtmlOutput(html).getBlob().getAs('application/pdf').setName(x.invoiceNo + ' - ' + String(d.fullName).slice(0, 50) + '.pdf');
 }
