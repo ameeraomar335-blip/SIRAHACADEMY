@@ -654,9 +654,17 @@ function requestInvoice() {
     setCell_(sh, row, '_invoiceNo', prevNos.join('\n'), '@');
     setLink_(sh, row, '_invoicePdf', '📄 ' + invoiceNo, file.getUrl());
     setCell_(sh, row, '_invoiceSent', new Date(), 'dd/mm/yyyy hh:mm');
+    const name = d.preferredName || d.fullName;
+    const waText = 'Assalamualaikum ' + name + ' 🌷\n\n' +
+      'As requested, your invoice ' + invoiceNo + ' for Journey with Purpose (' + d._ref + ') has been emailed to ' + d.email + '.\n\n' +
+      'Amount: ' + money_(amount) + '\nDue: ' + due + '\n' +
+      'Bank: ' + CONFIG.BANK + '\n\n' +
+      'Once paid, please share your payment slip here and we will send your official receipt. 🤍\n— Sirah Academy';
+    const waUrl = 'https://wa.me/' + waNumber_(d.phone) + '?text=' + encodeURIComponent(waText);
+    setLink_(sh, row, '_wa', '💬 WhatsApp', waUrl);
     SpreadsheetApp.flush();
     showDone_('Invois dihantar', '✓ Invois ' + invoiceNo + ' dihantar', d.email,
-      'Jumlah diminta: <b>' + money_(amount) + '</b><br>Tarikh akhir: <b>' + esc_(due) + '</b>', file.getUrl(), '📄 Lihat invois', '');
+      'Jumlah diminta: <b>' + money_(amount) + '</b><br>Tarikh akhir: <b>' + esc_(due) + '</b>', file.getUrl(), '📄 Lihat invois', waUrl);
   } finally {
     lock.releaseLock();
   }
