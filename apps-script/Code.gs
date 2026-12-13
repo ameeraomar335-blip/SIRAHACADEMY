@@ -84,7 +84,7 @@ const COLUMNS = [
   ['Gambar pasport', '_f_photo'],
   ['Sijil meningitis', '_f_vaccine'],
   ['Resit bayaran', '_f_receipt'],
-  ['Folder peserta', '_folder'],
+  ['Folder dokumen', '_folder'],
   ['Catatan admin', '_note'],
   ['Bilangan peserta', 'groupSize'],
   ['Peserta lain', 'groupNames'],
@@ -99,7 +99,18 @@ const COLUMNS = [
   ['Invois dihantar', '_invoiceSent']
 ];
 
-const FILE_KEYS = { passport: 'Salinan pasport', photo: 'Gambar pasport', vaccine: 'Sijil meningitis', receipt: 'Resit bayaran' };
+const FILE_KEYS = { passport: 'Passport copy', photo: 'Passport photo', vaccine: 'Meningitis certificate', receipt: 'Payment slip' };
+
+// Folder Drive mengikut jenis dokumen (bukan campur ikut peserta).
+// Setiap fail dinamakan: "SS27-001 - NAMA PESERTA - Jenis.ext" supaya mudah disusun dan dicari.
+const DOC_FOLDERS = {
+  passport: '1 - Passport copies',
+  photo:    '2 - Passport photos',
+  vaccine:  '3 - Meningitis certificates',
+  receipt:  '4 - Payment slips (from participants)',
+  rcp:      '5 - Official receipts',
+  inv:      '6 - Invoices'
+};
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
 /* ---------------- Web app ---------------- */
@@ -181,10 +192,8 @@ function submitRegistration(payload) {
     const ref = CONFIG.REF_PREFIX + String(nextRefNo_(sh)).padStart(3, '0');
     const tz = Session.getScriptTimeZone();
 
-    // Folder peserta
     const parent = folder_();
-    const safeName = String(f.fullName).replace(/[\\/:*?"<>|]/g, '').slice(0, 60);
-    const folder = parent.createFolder(ref + ' - ' + safeName);
+    const safeName = safeName_(f.fullName);
 
     const links = {};
     Object.keys(FILE_KEYS).forEach(k => {
@@ -195,8 +204,8 @@ function submitRegistration(payload) {
       const bytes = Utilities.base64Decode(file.data);
       if (bytes.length > CONFIG.MAX_FILE_MB * 1024 * 1024) throw new Error(FILE_KEYS[k] + ' is larger than ' + CONFIG.MAX_FILE_MB + 'MB.');
       const ext = type === 'application/pdf' ? '.pdf' : type === 'image/png' ? '.png' : type === 'image/webp' ? '.webp' : '.jpg';
-      const blob = Utilities.newBlob(bytes, type, FILE_KEYS[k] + ' - ' + safeName + ext);
-      links[k] = folder.createFile(blob).getUrl();
+      const blob = Utilities.newBlob(bytes, type, ref + ' - ' + safeName + ' - ' + FILE_KEYS[k] + ext);
+      links[k] = docFolder_(k).createFile(blob).getUrl();
     });
 
     const paid = Number(String(f.amountPaid).replace(/[^\d.]/g, '')) || 0;
@@ -209,7 +218,7 @@ function submitRegistration(payload) {
       _f_photo: links.photo || '',
       _f_vaccine: links.vaccine || 'Akan dihantar kemudian',
       _f_receipt: links.receipt || '',
-      _folder: folder.getUrl(),
+      _folder: parent.getUrl(),
       _note: ''
     };
 
@@ -224,7 +233,7 @@ function submitRegistration(payload) {
     sh.getRange(row, colIndex_('_balance')).setNumberFormat('#,##0');
     SpreadsheetApp.flush();
 
-    const info = { ref, f, paid, balance: values._balance, folderUrl: folder.getUrl(), links };
+    const info = { ref, f, paid, balance: values._balance, folderUrl: parent.getUrl(), links };
     try { if (CONFIG.SEND_CONFIRMATION && f.email) sendConfirmation_(info); } catch (e) { console.warn('Emel peserta gagal: ' + e); }
     try { if (CONFIG.ADMIN_EMAILS) sendAdmin_(info); } catch (e) { console.warn('Emel admin gagal: ' + e); }
 
@@ -318,7 +327,7 @@ function sendAdmin_(i) {
     '<h2 style="color:#7B1832">Pendaftaran baru: ' + i.ref + '</h2><table style="border-collapse:collapse">' +
     row_('Nama', f.fullName) + row_('Telefon', f.phone) + row_('E-mel', f.email) + row_('Bayaran', f.payType + ' · RM ' + i.paid.toLocaleString('en-MY')) +
     row_('Tarikh bayaran', f.payDate) + row_('Kesihatan', f.health) + row_('Harapan', f.hopes) + '</table>' +
-    '<p><a href="' + i.links.receipt + '">Lihat resit</a> · <a href="' + i.folderUrl + '">Buka folder peserta</a> · ' +
+    '<p><a href="' + i.links.receipt + '">Lihat slip bayaran</a> · <a href="' + i.folderUrl + '">Buka folder dokumen</a> · ' +
     '<a href="https://docs.google.com/spreadsheets/d/' + sheetId_() + '">Buka Sheet</a></p></div>';
   sendMail_({ to: CONFIG.ADMIN_EMAILS, subject: 'Pendaftaran baru ' + i.ref + ' · ' + f.fullName, htmlBody: html, name: 'Borang Sirah Academy' });
 }
@@ -372,6 +381,7 @@ function setup() {
   const sh = getSheet_();
   const folder = folder_();
   Logger.log('Sheet: https://docs.google.com/spreadsheets/d/' + sheetId_());
+  Object.keys(DOC_FOLDERS).forEach(docFolder_);
   Logger.log('Folder dokumen peserta: ' + folder.getUrl());
   MailApp.getRemainingDailyQuota();
   Logger.log('Hantar sebagai: ' + Session.getEffectiveUser().getEmail() + ' | Alias tersedia: ' + JSON.stringify(GmailApp.getAliases()));
@@ -454,8 +464,20 @@ function parsePayments_(txt) {
   });
 }
 function docNo_(prefix, ref, n) { return prefix + String(ref) + '-' + n; }
-function participantFolder_(d) {
-  try { return DriveApp.getFolderById(String(d._folder).match(/folders\/([\w-]+)/)[1]); } catch (e) { return folder_(); }
+function safeName_(s) { return String(s || '').replace(/[\\/:*?"<>|#]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60); }
+
+// Folder kecil ikut jenis dokumen, dicipta automatik dalam folder utama
+function docFolder_(key) {
+  const name = DOC_FOLDERS[key];
+  const props = PropertiesService.getScriptProperties();
+  const pk = 'DOCF_' + key;
+  const id = props.getProperty(pk);
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const parent = folder_();
+  const it = parent.getFoldersByName(name);
+  const f = it.hasNext() ? it.next() : parent.createFolder(name);
+  props.setProperty(pk, f.getId());
+  return f;
 }
 
 /* ---------- Dialog semakan (HTML) ---------- */
@@ -501,7 +523,7 @@ function openVerify() {
     <div class="row"><span>Sudah disahkan</span><b>${money_(verified)}</b></div>
     <div class="row"><span>Baki semasa</span><b>${money_(balance)}</b></div>
     ${history.length ? '<ul class="hist">' + history.map(h => '<li>' + esc(h.date) + ' · ' + money_(h.amount) + ' · ' + esc(h.kind) + (h.receipt ? ' · ' + esc(h.receipt) : '') + '</li>').join('') + '</ul>' : ''}
-    <div>${link(d._f_receipt, '🧾 Lihat slip bayaran')}${link(d._folder, '📁 Folder peserta')}</div>
+    <div>${link(d._f_receipt, '🧾 Lihat slip bayaran')}${link(d._folder, '📁 Folder dokumen')}</div>
   </div>
   <div id="form">
     <label>Jenis bayaran yang disahkan</label>
@@ -563,7 +585,7 @@ function confirmPayment(row, p) {
     const status = balance <= 0 ? 'Bayaran penuh disahkan' : 'Deposit disahkan';
 
     const pdf = docPdf_('receipt', d, { no: receiptNo, issued: dateStr, history, verified, balance, received: amount, kind: p.kind });
-    const file = participantFolder_(d).createFile(pdf);
+    const file = docFolder_('rcp').createFile(pdf);
     sendDocEmail_('receipt', d, { no: receiptNo, amount, verified, balance, kind: p.kind }, pdf);
 
     const name = d.preferredName || d.fullName;
@@ -670,7 +692,7 @@ function requestInvoice() {
     const dueDate = balance > 0 ? CONFIG.BALANCE_DUE : '';
     const x = { no: invoiceNo, issued, history, verified, balance, due: balance, dueDate, state };
     const pdf = docPdf_('invoice', d, x);
-    const file = participantFolder_(d).createFile(pdf);
+    const file = docFolder_('inv').createFile(pdf);
     sendDocEmail_('invoice', d, x, pdf);
     prevNos.push(invoiceNo);
     setCell_(sh, row, '_invoiceNo', prevNos.join('\n'), '@');
@@ -863,7 +885,7 @@ function docPdf_(mode, d, x) {
 
   <div class="foot"><b>Journey with Purpose</b> · Sirah Academy × Egypt Malaya Tours<br>This is a computer-generated ${isR ? 'receipt' : 'invoice'} and requires no signature.</div>
   </div></body></html>`;
-  return HtmlService.createHtmlOutput(html).getBlob().getAs('application/pdf').setName(x.no + ' - ' + String(d.fullName).slice(0, 50) + '.pdf');
+  return HtmlService.createHtmlOutput(html).getBlob().getAs('application/pdf').setName(d._ref + ' - ' + safeName_(d.fullName) + ' - ' + (isR ? 'Receipt ' : 'Invoice ') + x.no + '.pdf');
 }
 
 /* ---------- Butang lain ---------- */
