@@ -9,9 +9,10 @@
  */
 
 const CONFIG = {
-  SHEET_ID: '14VGg3HlkIjTpGXPU8xrMQgsTq4OpjXAbWJlCDAQ_C_U',
+  SHEET_ID: '',               // kosong = guna Google Sheet tempat skrip ini dipasang
   SHEET_NAME: 'Pendaftaran',
-  FOLDER_ID: '16z-rZTB7ao8lGILnPcSZaic3qb7I32Hh',
+  FOLDER_ID: '',              // kosong = setup() cipta folder Drive baharu secara automatik
+  FOLDER_NAME: 'Journey with Purpose - Registrations',
   QR_FILE_ID: '',            // ID fail gambar QR dalam Drive (lihat panduan). Kosong = tiada QR dipaparkan.
   TOTAL_SEATS: 20,
   PRICE: 13899,
@@ -22,6 +23,7 @@ const CONFIG = {
   REPLY_TO: 'sereneglobalsolution@gmail.com',   // balasan peserta pergi ke sini          // cth. 'ameera@gmail.com, nabihah@gmail.com' — kosong = tiada notifikasi admin
   SEND_CONFIRMATION: true,   // hantar e-mel pengesahan kepada peserta
   WHATSAPP: '601149557037',
+  SITE_URL: 'https://sirahacademy-journeywithpurpose.vercel.app',
   BALANCE_DUE: '10 January 2027',
   BANK: 'Maybank · SERENE GLOBAL SOLUTIONS · 5127 8125 4559',
   MAX_FILE_MB: 10,
@@ -82,10 +84,15 @@ const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf
 
 function doGet(e) {
   if (e && e.parameter && e.parameter.action === 'info') return json_(getPublicInfo());
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Journey with Purpose · Sirah Academy')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  try {
+    return HtmlService.createHtmlOutputFromFile('Index')
+      .setTitle('Journey with Purpose · Sirah Academy')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  } catch (err) {
+    // Tiada fail Index dalam projek ini: arahkan pelawat ke laman utama
+    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Please register at <a href="' + CONFIG.SITE_URL + '" target="_top">' + CONFIG.SITE_URL + '</a></p>');
+  }
 }
 
 function doPost(e) {
@@ -153,7 +160,7 @@ function submitRegistration(payload) {
     const tz = Session.getScriptTimeZone();
 
     // Folder peserta
-    const parent = DriveApp.getFolderById(CONFIG.FOLDER_ID);
+    const parent = folder_();
     const safeName = String(f.fullName).replace(/[\\/:*?"<>|]/g, '').slice(0, 60);
     const folder = parent.createFolder(ref + ' - ' + safeName);
 
@@ -208,7 +215,7 @@ function submitRegistration(payload) {
 /* ---------------- Sheet helpers ---------------- */
 
 function getSheet_() {
-  const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
+  const ss = SpreadsheetApp.openById(sheetId_());
   let sh = ss.getSheetByName(CONFIG.SHEET_NAME);
   if (!sh) sh = ss.insertSheet(CONFIG.SHEET_NAME);
   const headers = COLUMNS.map(c => c[0]);
@@ -280,7 +287,7 @@ function sendAdmin_(i) {
     row_('Nama', f.fullName) + row_('Telefon', f.phone) + row_('E-mel', f.email) + row_('Bayaran', f.payType + ' · RM ' + i.paid.toLocaleString('en-MY')) +
     row_('Tarikh bayaran', f.payDate) + row_('Kesihatan', f.health) + row_('Harapan', f.hopes) + '</table>' +
     '<p><a href="' + i.links.receipt + '">Lihat resit</a> · <a href="' + i.folderUrl + '">Buka folder peserta</a> · ' +
-    '<a href="https://docs.google.com/spreadsheets/d/' + CONFIG.SHEET_ID + '">Buka Sheet</a></p></div>';
+    '<a href="https://docs.google.com/spreadsheets/d/' + sheetId_() + '">Buka Sheet</a></p></div>';
   sendMail_({ to: CONFIG.ADMIN_EMAILS, subject: 'Pendaftaran baru ' + i.ref + ' · ' + f.fullName, htmlBody: html, name: 'Borang Sirah Academy' });
 }
 
@@ -307,9 +314,30 @@ function esc_(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<'
 
 /* ---------------- Jalankan sekali ---------------- */
 
+function sheetId_() {
+  if (CONFIG.SHEET_ID) return CONFIG.SHEET_ID;
+  const props = PropertiesService.getScriptProperties();
+  let id = props.getProperty('SHEET_ID');
+  if (!id) { id = SpreadsheetApp.getActiveSpreadsheet().getId(); props.setProperty('SHEET_ID', id); }
+  return id;
+}
+
+function folder_() {
+  if (CONFIG.FOLDER_ID) return DriveApp.getFolderById(CONFIG.FOLDER_ID);
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('FOLDER_ID');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  const f = DriveApp.createFolder(CONFIG.FOLDER_NAME);
+  props.setProperty('FOLDER_ID', f.getId());
+  return f;
+}
+
 function setup() {
+  sheetId_();
   const sh = getSheet_();
-  const folder = DriveApp.getFolderById(CONFIG.FOLDER_ID);
+  const folder = folder_();
+  Logger.log('Sheet: https://docs.google.com/spreadsheets/d/' + sheetId_());
+  Logger.log('Folder dokumen peserta: ' + folder.getUrl());
   MailApp.getRemainingDailyQuota();
   Logger.log('Hantar sebagai: ' + Session.getEffectiveUser().getEmail() + ' | Alias tersedia: ' + JSON.stringify(GmailApp.getAliases()));
   Logger.log('Sheet sedia: ' + sh.getName() + ' | Folder: ' + folder.getName());
