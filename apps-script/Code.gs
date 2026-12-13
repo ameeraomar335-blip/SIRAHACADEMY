@@ -431,7 +431,8 @@ function onOpen() {
     .addItem('Hantar semula resit terakhir', 'resendReceipt')
     .addItem('Buka WhatsApp peserta', 'openWhatsApp')
     .addToUi();
-  try { applyRowColors_(getSheet_()); } catch (e) {}
+  // onOpen ialah 'simple trigger': guna Sheet aktif terus (openById tidak dibenarkan di sini)
+  try { const sh = SpreadsheetApp.getActive().getSheetByName(CONFIG.SHEET_NAME); if (sh) applyRowColors_(sh); } catch (e) { console.warn('Warna baris: ' + e); }
 }
 
 function rowData_(sh, row) {
