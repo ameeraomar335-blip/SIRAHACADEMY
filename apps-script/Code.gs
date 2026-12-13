@@ -731,15 +731,15 @@ function docPdf_(mode, d, x) {
   .title{font-size:${isR ? '21pt' : '28pt'};font-weight:bold;letter-spacing:${isR ? '3px' : '6px'};color:#7B1832;text-align:right;line-height:1}
   .meta{margin-top:12px;margin-left:auto;border:1px solid #EADBC4}
   .meta td{padding:5px 12px;font-size:9pt}.meta td.k{color:#7A6E70}.meta td.v{text-align:right;font-weight:bold}
-  .status{display:inline-block;margin-top:10px;background:${accent};color:#fff;font-weight:bold;font-size:8.5pt;letter-spacing:1.6px;padding:6px 14px;border-radius:999px}
-  .rule{height:4px;background:#7B1832;margin:20px 0 0}.rule2{height:2px;background:#D9B76E;margin:0 0 18px}
+  .status{display:inline-block;margin-top:10px;border:2px solid ${accent};color:${accent};font-weight:bold;font-size:8.5pt;letter-spacing:1.6px;padding:5px 14px;border-radius:999px}
+  .rule{border-top:4px solid #7B1832;margin:20px 0 0;height:0}.rule2{border-top:2px solid #D9B76E;margin:0 0 18px;height:0}
   .two{width:100%}.two td{vertical-align:top;width:50%}
   .panel{background:#FBF6F0;border:1px solid #EFE3D3;border-radius:10px;padding:12px 14px;line-height:1.55}
   .panel b.n{font-size:11pt}
   .hero{margin-top:16px;border:2px solid ${accent};border-radius:12px;padding:14px 16px}
   .hero .big{font-size:24pt;font-weight:bold;color:${accent};margin:2px 0 4px}
   .items{width:100%;margin-top:16px}
-  .items th{background:#7B1832;color:#fff;font-size:8pt;letter-spacing:1.4px;text-transform:uppercase;text-align:left;padding:9px 12px}
+  .items th{color:#7B1832;border-top:2px solid #7B1832;border-bottom:2px solid #7B1832;font-size:8pt;letter-spacing:1.4px;text-transform:uppercase;text-align:left;padding:8px 12px}
   .items th.r{text-align:right}
   .items td{padding:10px 12px;border-bottom:1px solid #EFE3D3;vertical-align:top;font-size:10pt}
   .items tr.alt td{background:#FCF9F5}
@@ -748,7 +748,7 @@ function docPdf_(mode, d, x) {
   .bank table td{padding:2px 0;font-size:9pt}.bank table td.k{color:#7A6E70;padding-right:12px}
   .sum{width:100%}.sum td{padding:7px 12px;font-size:10pt}
   .sum tr.line td{border-bottom:1px solid #EFE3D3}
-  .sum tr.due td{background:${accent};color:#fff;font-weight:bold;font-size:12pt;padding:10px 12px}
+  .sum tr.due td{color:${accent};border-top:2px solid ${accent};border-bottom:2px solid ${accent};font-weight:bold;font-size:13pt;padding:10px 12px}
   .note{margin-top:16px;border-left:4px solid #D9B76E;background:#FFFBF4;padding:10px 14px;font-size:9pt;line-height:1.55}
   .foot{margin-top:20px;border-top:1px solid #EFE3D3;padding-top:10px;font-size:8pt;color:#7A6E70;text-align:center;line-height:1.6}
   .foot b{color:#7B1832}
