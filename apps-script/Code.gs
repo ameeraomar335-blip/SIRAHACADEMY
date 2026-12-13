@@ -265,13 +265,7 @@ function getSheet_() {
     const statusCol = colIndex_('_status');
     const rule = SpreadsheetApp.newDataValidation().requireValueInList(STATUSES, true).setAllowInvalid(false).build();
     sh.getRange(2, statusCol, 999, 1).setDataValidation(rule);
-    const rng = sh.getRange(2, statusCol, 999, 1);
-    sh.setConditionalFormatRules([
-      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Menunggu semakan').setBackground('#FFF1D6').setRanges([rng]).build(),
-      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Deposit disahkan').setBackground('#E3F1E8').setRanges([rng]).build(),
-      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Bayaran penuh disahkan').setBackground('#C9E6D3').setRanges([rng]).build(),
-      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Batal').setBackground('#F6D5DC').setRanges([rng]).build()
-    ]);
+    applyRowColors_(sh);
     sh.setColumnWidths(1, headers.length, 150);
   }
   return sh;
@@ -285,6 +279,28 @@ function nextRefNo_(sh) {
   const nums = refs.map(r => Number(String(r).replace(CONFIG.REF_PREFIX, '')) || 0);
   return Math.max(0, ...nums) + 1;
 }
+
+// Warna SELURUH baris ikut Status, supaya mudah nampak siapa perlu tindakan
+const ROW_COLORS = [
+  ['Menunggu semakan',       '#FFF2CC', '#7A5B00'],  // kuning: perlu semak bayaran
+  ['Deposit disahkan',       '#DDEBF7', '#1F4E79'],  // biru: deposit ok, tunggu baki
+  ['Bayaran penuh disahkan', '#D9EAD3', '#274E13'],  // hijau: selesai
+  ['Senarai menunggu',       '#EDE3F3', '#4B2C5E'],  // ungu: waiting list
+  ['Batal',                  '#EEEEEE', '#999999']   // kelabu: batal
+];
+function applyRowColors_(sh) {
+  const statusLetter = columnLetter_(colIndex_('_status'));
+  const rng = sh.getRange(2, 1, Math.max(999, sh.getMaxRows() - 1), COLUMNS.length);
+  const rules = ROW_COLORS.map(([s, bg, fg]) => {
+    const r = SpreadsheetApp.newConditionalFormatRule()
+      .whenFormulaSatisfied('=$' + statusLetter + '2="' + s + '"')
+      .setBackground(bg).setFontColor(fg).setRanges([rng]);
+    if (s === CONFIG.CANCELLED_STATUS) r.setStrikethrough(true);
+    return r.build();
+  });
+  sh.setConditionalFormatRules(rules);
+}
+function columnLetter_(n) { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
 
 function colIndex_(key) {
   return COLUMNS.findIndex(c => c[1] === key) + 1;
@@ -382,6 +398,7 @@ function setup() {
   const folder = folder_();
   Logger.log('Sheet: https://docs.google.com/spreadsheets/d/' + sheetId_());
   Object.keys(DOC_FOLDERS).forEach(docFolder_);
+  applyRowColors_(sh);
   Logger.log('Folder dokumen peserta: ' + folder.getUrl());
   MailApp.getRemainingDailyQuota();
   Logger.log('Hantar sebagai: ' + Session.getEffectiveUser().getEmail() + ' | Alias tersedia: ' + JSON.stringify(GmailApp.getAliases()));
@@ -414,6 +431,7 @@ function onOpen() {
     .addItem('Hantar semula resit terakhir', 'resendReceipt')
     .addItem('Buka WhatsApp peserta', 'openWhatsApp')
     .addToUi();
+  try { applyRowColors_(getSheet_()); } catch (e) {}
 }
 
 function rowData_(sh, row) {
