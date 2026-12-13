@@ -659,7 +659,7 @@ function requestInvoice() {
       'As requested, your invoice ' + invoiceNo + ' for Journey with Purpose (' + d._ref + ') has been emailed to ' + d.email + '.\n\n' +
       'Amount: ' + money_(amount) + '\nDue: ' + due + '\n' +
       'Bank: ' + CONFIG.BANK + '\n\n' +
-      'Once paid, please share your payment slip here and we will send your official receipt. 🤍\n— Sirah Academy';
+      'We will send your official receipt once your payment is received. 🤍\n— Sirah Academy';
     const waUrl = 'https://wa.me/' + waNumber_(d.phone) + '?text=' + encodeURIComponent(waText);
     setLink_(sh, row, '_wa', '💬 WhatsApp', waUrl);
     SpreadsheetApp.flush();
@@ -686,7 +686,7 @@ function sendDocEmail_(mode, d, x, pdf) {
     ? (x.balance > 0
       ? '<p style="background:#FFF4E8;border-radius:10px;padding:12px 14px">Your balance of <b>' + money_(x.balance) + '</b> is due by <b>' + CONFIG.BALANCE_DUE + '</b>.<br>' + CONFIG.BANK + '<br>Please share your payment slip with Ameera on WhatsApp once paid.</p>'
       : '<p style="background:#E9F5EE;border-radius:10px;padding:12px 14px"><b>Your package is now fully paid.</b> Jazakallahu khairan. We will share the briefing details and packing list soon.</p>')
-    : '<p style="background:#FFF4E8;border-radius:10px;padding:12px 14px">Please transfer <b>' + money_(x.amount) + '</b> to ' + CONFIG.BANK + ', then share your payment slip with Ameera on WhatsApp. We will send you an official receipt once it is received.</p>';
+    : '<p style="background:#FFF4E8;border-radius:10px;padding:12px 14px">Please transfer <b>' + money_(x.amount) + '</b> to ' + CONFIG.BANK + '. We will send you an official receipt once it is received.</p>';
   const html =
     '<div style="font-family:Georgia,serif;max-width:560px;margin:auto;background:#FBF5EE;border:1px solid #D9B76E;border-radius:18px;overflow:hidden">' +
     '<div style="background:#7B1832;color:#FFF4E8;padding:24px;text-align:center">' +
@@ -809,7 +809,7 @@ function docPdf_(mode, d, x) {
           <tr><td class="k">Account name</td><td><b>${e(bankParts[1] || '')}</b></td></tr>
           <tr><td class="k">Account no.</td><td><b>${e(bankParts[2] || '')}</b></td></tr>
         </table>
-        ${isR && paidFull ? '' : '<div class="small muted" style="margin-top:6px">After transferring, please share your payment slip with Ameera on WhatsApp (+60 11-4955 7037).</div>'}
+        ${isR && paidFull ? '' : '<div class="small muted" style="margin-top:6px">' + (isR ? 'After transferring, please share your payment slip with Ameera on WhatsApp (+60 11-4955 7037).' : 'An official receipt will be issued once your payment is received.') + '</div>'}
       </div>
     </td>
     <td style="width:48%">
