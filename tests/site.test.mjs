@@ -1,0 +1,144 @@
+// Static checks for the website files (no browser needed). Run: node --test tests/
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { join, dirname, relative, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { loadBackend } from './lib/gas-mock.mjs';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const SKIP_DIRS = new Set(['.git', 'node_modules', 'tests', 'tools']);
+const walk = dir => readdirSync(dir).flatMap(n => {
+  const p = join(dir, n);
+  if (statSync(p).isDirectory()) return SKIP_DIRS.has(n) ? [] : walk(p);
+  return [p];
+});
+const files = walk(ROOT);
+const htmlFiles = files.filter(f => f.endsWith('.html'));
+const rel = f => relative(ROOT, f).split(sep).join('/');
+const read = f => readFileSync(f, 'utf8');
+
+/** Resolves a root-relative URL path to a file in the repo, the way a static host would. */
+function resolvePath(urlPath) {
+  const clean = decodeURIComponent(urlPath.split(/[?#]/)[0]);
+  const p = join(ROOT, clean);
+  if (clean.endsWith('/')) return existsSync(join(p, 'index.html')) ? join(p, 'index.html') : null;
+  if (existsSync(p) && statSync(p).isFile()) return p;
+  return null;
+}
+
+test('S1 every root-relative link, image, script and stylesheet resolves to a file', () => {
+  const broken = [];
+  for (const f of htmlFiles) {
+    const html = read(f);
+    for (const m of html.matchAll(/\s(?:href|src|srcset|content)="([^"]+)"/g)) {
+      for (const part of m[1].split(',').map(s => s.trim().split(/\s+/)[0])) {
+        if (!part.startsWith('/') || part.startsWith('//')) continue;
+        if (!resolvePath(part)) broken.push(`${rel(f)} → ${part}`);
+      }
+    }
+  }
+  // JS modules also reference images and pages.
+  for (const f of files.filter(f => f.endsWith('.js'))) {
+    for (const m of read(f).matchAll(/['"`](\/(?:assets|programmes|journeys|shop|about|contact)[^'"`$]*)['"`]/g)) {
+      if (!resolvePath(m[1])) broken.push(`${rel(f)} → ${m[1]}`);
+    }
+  }
+  assert.deepEqual(broken, []);
+});
+
+test('S2 relative (non-root) asset paths are not used in pages', () => {
+  const bad = [];
+  for (const f of htmlFiles) {
+    for (const m of read(f).matchAll(/\s(?:href|src)="([^"#][^"]*)"/g)) {
+      const u = m[1];
+      if (/^(https?:|mailto:|tel:|\/|data:|javascript:)/.test(u) || /'\+|\$\{/.test(u)) continue; // skip JS-built strings
+      bad.push(`${rel(f)} → ${u}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('S3 same-page anchors point at existing ids', () => {
+  const bad = [];
+  for (const f of htmlFiles) {
+    const html = read(f);
+    const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
+    for (const m of html.matchAll(/\shref="#([^"]+)"/g)) if (!ids.has(m[1])) bad.push(`${rel(f)} → #${m[1]}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('S4 every page has lang, title, description, canonical, Open Graph image and exactly one h1', async () => {
+  const { PAGES } = await import(pathToFileURL(join(ROOT, 'tools/site.config.mjs')).href);
+  const pageFiles = PAGES.map(p => p.file).concat('journeys/journey-with-purpose/index.html');
+  for (const file of pageFiles) {
+    const html = read(join(ROOT, file));
+    assert.match(html, /<html lang="[a-z]{2}/, file + ' lang');
+    assert.match(html, /<title>[^<]{10,}<\/title>/, file + ' title');
+    assert.match(html, /<meta name="description" content="[^"]{20,}"/, file + ' description');
+    assert.match(html, /<meta name="viewport"/, file + ' viewport');
+    assert.match(html, /<meta property="og:image" content="https?:\/\/[^"]+"/, file + ' og:image');
+    if (file !== '404.html') assert.match(html, /<link rel="canonical" href="https?:\/\/[^"]+"/, file + ' canonical');
+    assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, file + ' one h1');
+  }
+});
+
+test('S5 images have alt text and new pages declare width/height', () => {
+  const bad = [];
+  for (const f of htmlFiles) {
+    for (const m of read(f).matchAll(/<img\b[^>]*>/g)) {
+      if (!/\salt="/.test(m[0])) bad.push(`${rel(f)} missing alt: ${m[0].slice(0, 80)}`);
+      if (!rel(f).startsWith('journeys/journey-with-purpose') && !(/\swidth="\d+"/.test(m[0]) && /\sheight="\d+"/.test(m[0])))
+        bad.push(`${rel(f)} missing size: ${m[0].slice(0, 80)}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('S6 shared partials are in sync with tools/site.config.mjs', () => {
+  const out = execFileSync(process.execPath, [join(ROOT, 'tools/sync-partials.mjs'), '--check'], { cwd: ROOT, encoding: 'utf8' });
+  assert.match(out, /in sync/);
+});
+
+test('S7 Nisa\' Al-Fajr editions match between the website and the Apps Script backend', async () => {
+  const { NAF_EDITIONS, NAF_COUNTRIES } = await import(pathToFileURL(join(ROOT, 'assets/js/data/programmes.js')).href);
+  const be = loadBackend({ codePath: join(ROOT, 'apps-script/Code.gs') });
+  const server = JSON.parse(be.run('JSON.stringify(EVENT_EDITIONS)'));
+  const pick = e => ({ id: e.id, country: e.country, mode: e.mode, start: e.start || '' });
+  assert.deepEqual(NAF_EDITIONS.map(pick), server.map(pick));
+  const serverCountries = Object.keys(JSON.parse(be.run('JSON.stringify(EVENT_PROGRAMMES)'))['nisa-al-fajr'].countries);
+  assert.deepEqual(NAF_COUNTRIES.map(c => c.name), serverCountries);
+});
+
+test('S8 no SPA fallback: a top-level 404.html exists and no _redirects catch-all', () => {
+  assert.ok(existsSync(join(ROOT, '404.html')));
+  assert.match(read(join(ROOT, '404.html')), /<meta name="robots" content="noindex/);
+  if (existsSync(join(ROOT, '_redirects'))) assert.doesNotMatch(read(join(ROOT, '_redirects')), /^\/\*\s+\/index\.html/m);
+  assert.ok(!existsSync(join(ROOT, 'package.json')), 'no root package.json (Cloudflare must not try to build)');
+});
+
+test('S9 travel form is not persisted in the browser and the honeypot is present', () => {
+  const html = read(join(ROOT, 'journeys/journey-with-purpose/index.html'));
+  assert.doesNotMatch(html, /saveDraft|loadDraft|store\.set\('ss27-draft'/);
+  assert.match(html, /store\.del\('ss27-draft'\)/, 'legacy drafts are removed on load');
+  assert.match(html, /submit the form in one session/);
+  assert.match(html, /name="website"/);
+  assert.doesNotMatch(html, /SS27-DEMO/, 'no fake success');
+  assert.doesNotMatch(html, /src="data:image\/[a-z]+;base64,[A-Za-z0-9+/]{2000}/, 'large images are files, not inline base64');
+  for (const f of files.filter(f => f.endsWith('.js'))) assert.doesNotMatch(read(f), /localStorage\.setItem/, rel(f));
+});
+
+test('S10 no secrets or private keys in tracked text files', () => {
+  const pat = /(AIza[0-9A-Za-z_-]{35}|-----BEGIN (?:RSA |EC )?PRIVATE KEY|ghp_[0-9A-Za-z]{36}|xox[bp]-[0-9A-Za-z-]+|sk_live_[0-9A-Za-z]{20,}|"private_key"\s*:)/;
+  const hits = files.filter(f => /\.(html|js|mjs|gs|md|json|txt|css)$/.test(f) && pat.test(read(f))).map(rel);
+  assert.deepEqual(hits, []);
+});
+
+test('S11 business facts on the Sembang Sirah page are exact', () => {
+  const html = read(join(ROOT, 'programmes/sembang-sirah/index.html'));
+  for (const s of ['RM250', 'RM89', 'https://forms.gle/XuXbqG1nJVrQUdcG6', 'Komunal Cafe', '8.00 PM', '10.00 PM', 'Ustazah Nabihah Zakaria', 'wa.me/601155577037'])
+    assert.ok(html.includes(s), s);
+  assert.match(html, /href="https:\/\/forms\.gle\/XuXbqG1nJVrQUdcG6"[^>]*target="_blank"[^>]*rel="noopener/);
+});

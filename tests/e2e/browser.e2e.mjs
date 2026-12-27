@@ -1,0 +1,378 @@
+// Browser tests (20) for the static site, using puppeteer-core with an installed Chrome/Edge.
+// The site is served from the repo by a tiny local static server that behaves like Cloudflare
+// Pages (directory index, 404.html with status 404). Every call to Google Apps Script is
+// intercepted and answered by a mock: no request ever reaches the production backend.
+//
+// Setup (once, outside the repo so Cloudflare never sees a package.json):
+//   mkdir %TEMP%\sa-e2e && cd %TEMP%\sa-e2e && npm i puppeteer-core@23
+// Run (from that folder, so puppeteer-core resolves):
+//   node C:\path\to\SIRAHACADEMY\tests\e2e\browser.e2e.mjs
+// Options: CHROME_PATH=... to choose the browser, SCREENSHOTS=dir to save page screenshots.
+import { createServer } from 'node:http';
+import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
+import { join, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
+const require = createRequire(join(process.cwd(), 'noop.js'));
+const puppeteer = require('puppeteer-core');
+
+const CHROME = process.env.CHROME_PATH || ['C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
+  .find(p => existsSync(p));
+const SHOTS = process.env.SCREENSHOTS;
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+
+/* ---------- static server (Cloudflare Pages-like) ---------- */
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json' };
+const server = createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  let p = join(ROOT, decodeURIComponent(url.pathname));
+  if (/^\/(tests|tools|apps-script|\.git)\//.test(url.pathname)) p = '';
+  if (p && existsSync(p) && statSync(p).isDirectory()) {
+    if (!url.pathname.endsWith('/')) { res.writeHead(308, { Location: url.pathname + '/' + url.search }); return res.end(); }
+    p = join(p, 'index.html');
+  }
+  if (p && existsSync(p) && statSync(p).isFile()) {
+    res.writeHead(200, { 'Content-Type': TYPES[extname(p)] || 'application/octet-stream' });
+    return res.end(readFileSync(p));
+  }
+  res.writeHead(404, { 'Content-Type': TYPES['.html'] });
+  res.end(readFileSync(join(ROOT, '404.html')));
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const BASE = `http://127.0.0.1:${server.address().port}`;
+
+/* ---------- browser + mock backend ---------- */
+const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--lang=en-MY'] });
+let mock = { reply: () => ({ ok: true, ref: 'NAF-MY-0001', type: 'Registration', status: 'New', emailed: true }), calls: [] };
+
+async function open(path, { width = 1280, height = 900, reducedMotion = false, before } = {}) {
+  const page = await browser.newPage();
+  await page.setViewport({ width, height });
+  if (reducedMotion) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  const errors = [], external = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.location()?.url || '')) errors.push('console: ' + m.text()); });
+  await page.setRequestInterception(true);
+  page.on('request', req => {
+    const u = req.url();
+    if (u.startsWith(BASE) || u.startsWith('data:')) return req.continue();
+    if (/script\.google(usercontent)?\.com/.test(u)) {
+      const body = req.postData() ? JSON.parse(req.postData()) : null;
+      mock.calls.push({ url: u, method: req.method(), body });
+      const data = req.method() === 'GET' ? { seatsTaken: 3, total: 20, qr: '' } : mock.reply(body);
+      return req.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(data) });
+    }
+    if (/fonts\.(googleapis|gstatic)\.com/.test(u)) return req.continue();
+    external.push(u);
+    req.abort();
+  });
+  if (before) await page.evaluateOnNewDocument(before);
+  const resp = await page.goto(BASE + path, { waitUntil: 'networkidle0' });
+  page._errors = errors; page._external = external; page._status = resp.status();
+  return page;
+}
+const text = (page, sel) => page.$eval(sel, el => el.textContent.replace(/\s+/g, ' ').trim());
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, name + '.png'), fullPage: true }); };
+
+/* ---------- tiny runner ---------- */
+const results = [];
+async function t(name, fn) {
+  try { await fn(); results.push([name, true]); console.log('PASS', name); }
+  catch (e) { results.push([name, false, e.message]); console.log('FAIL', name, '\n     ', e.message); }
+}
+function ok(cond, msg) { if (!cond) throw new Error(msg); }
+function eq(a, b, msg) { if (a !== b) throw new Error(`${msg}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); }
+
+const PAGES = ['/', '/programmes/', '/programmes/sembang-sirah/', '/programmes/nisa-al-fajr/', '/journeys/', '/journeys/journey-with-purpose/', '/shop/', '/about/', '/contact/'];
+const T_DEC27 = encodeURIComponent('2026-12-27T12:00:00+08:00');
+
+await t('W1 all pages load (200) with no JS errors, no broken images, no unexpected external requests', async () => {
+  for (const path of PAGES) {
+    const p = await open(path);
+    eq(p._status, 200, path + ' status');
+    await p.evaluate(async () => { for (const img of document.images) { img.loading = 'eager'; } window.scrollTo(0, document.body.scrollHeight); await new Promise(r => setTimeout(r, 600)); });
+    const broken = await p.evaluate(() => [...document.images].filter(i => i.complete && i.naturalWidth === 0 && i.getAttribute('src')).map(i => i.getAttribute('src')));
+    ok(broken.length === 0, `${path} broken images: ${broken.join(', ')}`);
+    ok(p._errors.length === 0, `${path} errors: ${p._errors.join(' | ')}`);
+    ok(p._external.length === 0, `${path} unexpected external requests: ${p._external.join(', ')}`);
+    await shot(p, 'desktop' + (path.replace(/\//g, '_') || '_home'));
+    await p.close();
+  }
+});
+
+await t('W2 homepage hero: brand, headline and both CTAs', async () => {
+  const p = await open('/');
+  const h = await text(p, '.hero');
+  ok(/SIRAH ACADEMY/i.test(h), 'brand');
+  ok(h.includes('Every journey begins with a heart that seeks.'), 'headline');
+  const ctas = await p.$$eval('.hero a.btn', as => as.map(a => [a.textContent.trim(), a.getAttribute('href')]));
+  ok(ctas.some(([l, h]) => /Explore Programmes/i.test(l) && h === '/programmes/'), 'Explore Programmes CTA ' + JSON.stringify(ctas));
+  ok(ctas.some(([l, h]) => /Discover Our Journeys/i.test(l) && h === '/journeys/'), 'Discover Our Journeys CTA');
+  await p.close();
+});
+
+await t('W3 positioning line LEARN · REFLECT · EXPERIENCE · TRANSFORM', async () => {
+  const p = await open('/');
+  const body = await p.evaluate(() => document.body.innerText.toUpperCase().replace(/\s+/g, ' '));
+  for (const w of ['LEARN', 'REFLECT', 'EXPERIENCE', 'TRANSFORM']) ok(body.includes(w), w);
+  await p.close();
+});
+
+await t('W4 three featured programme cards with image, title, category, dates and a working Learn more link', async () => {
+  const p = await open('/');
+  const cards = await p.$$eval('#featured-programmes .p-card', cs => cs.map(c => ({
+    img: !!c.querySelector('img[alt]'), title: c.querySelector('h3')?.textContent.trim(), cat: c.querySelector('.cat')?.textContent.trim(),
+    meta: c.querySelector('.meta')?.textContent.trim(), href: c.querySelector('.actions a')?.getAttribute('href') })));
+  eq(cards.length, 3, 'card count');
+  for (const c of cards) { ok(c.img && c.title && c.cat && c.meta, 'card fields ' + JSON.stringify(c)); }
+  eq(JSON.stringify(cards.map(c => c.href)), JSON.stringify(['/programmes/sembang-sirah/', '/programmes/nisa-al-fajr/', '/journeys/journey-with-purpose/']), 'links');
+  for (const c of cards) { const r = await fetch(BASE + c.href); eq(r.status, 200, c.href); }
+  await p.close();
+});
+
+await t('W5 upcoming events never list completed sessions (date-driven)', async () => {
+  let p = await open('/?now=' + T_DEC27);
+  let list = await text(p, '#upcoming-events');
+  ok(!/Reclaim Your Heart/i.test(list), 'Session 1 (4 Dec 2026) must not be upcoming');
+  ok(/Prepare Your Soul/i.test(list), 'Session 2 upcoming');
+  ok(/Nisa/i.test(list), "Nisa' Al-Fajr Edition 1 upcoming");
+  await p.close();
+  p = await open('/?now=' + encodeURIComponent('2027-01-16T12:00:00+08:00'));
+  list = await text(p, '#upcoming-events');
+  ok(!/Prepare Your Soul/i.test(list), 'Session 2 gone after 15 Jan 2027');
+  ok(/Live Your Ramadan/i.test(list), 'Session 3 still upcoming');
+  await p.close();
+});
+
+await t('W6 Sembang Sirah: session statuses, exact prices, Google Form opens in a new tab', async () => {
+  const p = await open('/programmes/sembang-sirah/?now=' + T_DEC27);
+  const sessions = await p.$$eval('#session-list > *', els => els.map(e => e.innerText.replace(/\s+/g, ' ')));
+  eq(sessions.length, 3, 'three sessions');
+  ok(/Completed/i.test(sessions[0]) && /Reclaim Your Heart/i.test(sessions[0]), 'S1 completed: ' + sessions[0]);
+  ok(/Upcoming/i.test(sessions[1]) && /Upcoming/i.test(sessions[2]), 'S2/S3 upcoming');
+  const body = await p.evaluate(() => document.body.innerText);
+  ok(body.includes('RM250') && body.includes('RM89'), 'prices');
+  ok(body.includes('A JOURNEY BACK TO ALLAH') || /a journey back to allah/i.test(body), 'title');
+  const regs = await p.$$eval('a[href="https://forms.gle/XuXbqG1nJVrQUdcG6"]', as => as.map(a => [a.target, a.rel, a.textContent]));
+  ok(regs.length >= 1 && regs.every(([tg, rel]) => tg === '_blank' && /noopener/.test(rel)), 'form links ' + JSON.stringify(regs));
+  ok(regs.some(([, , l]) => /REGISTER NOW/i.test(l)), 'REGISTER NOW label');
+  await p.close();
+});
+
+await t("W7 Nisa' Al-Fajr country selector: Malaysia, Egypt, Türkiye panels", async () => {
+  const p = await open('/programmes/nisa-al-fajr/?now=' + T_DEC27);
+  const tabs = await p.$$eval('[role="tab"]', ts => ts.map(t => t.dataset.country));
+  eq(JSON.stringify(tabs), JSON.stringify(['Malaysia', 'Egypt', 'Türkiye']), 'tabs');
+  eq(await p.$$eval('#country-panel .edition', e => e.length), 3, 'Malaysia editions');
+  ok(/Masjid Syakirin/.test(await text(p, '#country-panel')), 'Malaysia E1 venue');
+  ok(/year to be confirmed/i.test(await text(p, '#country-panel')), 'missing years flagged');
+  await p.click('#tab-egypt');
+  eq(await p.$$eval('#country-panel .edition', e => e.length), 3, 'Egypt editions');
+  ok(/To be announced/i.test(await text(p, '#country-panel')), 'Egypt venue TBA');
+  await p.click('#tab-turkiye');
+  ok((await text(p, '#country-panel')).includes('Upcoming Türkiye Editions – Dates to Be Announced'), 'Türkiye empty state');
+  ok(p.url().includes('country=turkiye'), 'URL updated');
+  await p.close();
+});
+
+await t('W8 country tabs are keyboard accessible and deep-linkable', async () => {
+  const p = await open('/programmes/nisa-al-fajr/?country=egypt&now=' + T_DEC27);
+  eq(await p.$eval('#tab-egypt', b => b.getAttribute('aria-selected')), 'true', 'deep link selects Egypt');
+  eq(await p.$eval('#f-country', s => s.value), 'Egypt', 'form country follows');
+  await p.focus('#tab-egypt');
+  await p.keyboard.press('ArrowRight');
+  eq(await p.evaluate(() => document.activeElement.id), 'tab-turkiye', 'ArrowRight moves focus');
+  eq(await p.$eval('#tab-turkiye', b => b.getAttribute('aria-selected')), 'true', 'selection follows');
+  await p.keyboard.press('Home');
+  eq(await p.evaluate(() => document.activeElement.id), 'tab-malaysia', 'Home key');
+  eq(await p.$$eval('[role="tab"][tabindex="0"]', b => b.length), 1, 'roving tabindex');
+  await p.close();
+});
+
+await t('W9 night-flow timeline shows the 8 steps in order', async () => {
+  const p = await open('/programmes/nisa-al-fajr/');
+  const steps = await p.$$eval('#night-flow h3', hs => hs.map(h => h.textContent.trim()));
+  eq(JSON.stringify(steps), JSON.stringify(['Iftar Together', 'Maghrib Prayer', 'Tilawah Quran Session', 'Isha Prayer', 'Sirah Circle 1.0', 'Tahajjud Together', "Subuh Prayer & Al-Mathurat", 'Sirah Circle 2.0']), 'steps');
+  await p.close();
+});
+
+await t('W10 Quran verse cards: Al-Isra 17:78 and 17:79 in Arabic (RTL) with English', async () => {
+  const p = await open('/programmes/nisa-al-fajr/');
+  for (const id of ['v78', 'v79']) {
+    const v = await p.$eval('#' + id, h => { const el = h.closest('article'); return { rtl: el.querySelector('[dir="rtl"][lang="ar"]')?.textContent.trim(), txt: el.innerText }; });
+    ok(v.rtl && /[\u0600-\u06FF]/.test(v.rtl), id + ' arabic rtl');
+    ok(/17:7[89]/.test(v.txt), id + ' reference');
+  }
+  ok((await p.$eval('#v78', h => h.closest('article').innerText)).includes('the dawn prayer is witnessed by angels'), '17:78 English');
+  ok((await p.$eval('#v79', h => h.closest('article').innerText)).includes('a praised station'), '17:79 English');
+  await p.close();
+});
+
+await t('W11 form: country filters editions; edition card button pre-fills the form', async () => {
+  const p = await open('/programmes/nisa-al-fajr/?now=' + T_DEC27);
+  await p.select('#f-country', 'Egypt');
+  const eg = await p.$$eval('#f-edition option', os => os.map(o => o.value).filter(Boolean));
+  eq(JSON.stringify(eg), JSON.stringify(['NAF-EG-1', 'NAF-EG-2', 'NAF-EG-3']), 'Egypt editions in form');
+  await p.click('#tab-malaysia');
+  await p.click('[data-pick-edition="NAF-MY-1"]');
+  eq(await p.$eval('#f-country', s => s.value), 'Malaysia', 'country prefilled');
+  eq(await p.$eval('#f-edition', s => s.value), 'NAF-MY-1', 'edition prefilled');
+  ok(/Masjid Syakirin/.test(await text(p, '#edition-summary')), 'summary shows venue');
+  eq((await text(p, '#naf-submit')), 'Submit registration', 'button label for confirmed edition');
+  await p.select('#f-country', 'Egypt'); await p.select('#f-edition', 'NAF-EG-1');
+  eq((await text(p, '#naf-submit')), 'Register my interest', 'interest label for incomplete edition');
+  // No passport/medical/payment fields.
+  const names = await p.$$eval('#naf-form [name]', els => els.map(e => e.name));
+  ok(!names.some(n => /^(passport|medical|health|card|payment|icNo|ic)$|passport|medical|payment/i.test(n)), 'no sensitive fields: ' + names);
+  await p.close();
+});
+
+await t('W12 client validation blocks an incomplete form and sends nothing', async () => {
+  mock.calls = [];
+  const p = await open('/programmes/nisa-al-fajr/?now=' + T_DEC27);
+  await p.select('#f-edition', 'NAF-MY-1');
+  await p.click('#naf-submit');
+  const invalid = await p.$$eval('#naf-form .field.invalid [name]', els => els.map(e => e.name));
+  ok(invalid.includes('fullName') && invalid.includes('email') && invalid.includes('phone') && invalid.includes('consent'), 'invalid fields ' + invalid);
+  eq(await p.evaluate(() => document.activeElement.name), 'fullName', 'focus moves to first error');
+  eq(mock.calls.filter(c => c.method === 'POST').length, 0, 'no request sent');
+  await p.close();
+});
+
+async function fillNaf(p, o = {}) {
+  await p.select('#f-country', o.country || 'Malaysia');
+  await p.select('#f-edition', o.edition || 'NAF-MY-1');
+  await p.type('#f-name', 'Test Muslimah');
+  await p.type('#f-email', 'test@example.test');
+  await p.type('#f-phone', '+60 12-345 6789');
+  await p.click('#f-consent');
+}
+
+await t('W13 successful registration (mock backend) shows the server reference and sends only allowed fields', async () => {
+  mock.calls = [];
+  mock.reply = () => ({ ok: true, ref: 'NAF-MY-0001', type: 'Registration', status: 'New', emailed: true });
+  const p = await open('/programmes/nisa-al-fajr/?now=' + T_DEC27);
+  await fillNaf(p);
+  await p.click('#naf-submit');
+  await p.waitForSelector('#naf-success:not([hidden])', { timeout: 5000 });
+  ok((await text(p, '#success-ref')).includes('NAF-MY-0001'), 'reference shown');
+  ok(/Registration received/.test(await text(p, '#success-title')), 'title');
+  const post = mock.calls.find(c => c.method === 'POST');
+  eq(post.body.action, 'register_event', 'action');
+  eq(JSON.stringify(Object.keys(post.body.fields).sort()), JSON.stringify(['consent', 'country', 'editionId', 'email', 'fullName', 'participants', 'phone', 'website']), 'fields');
+  ok(/^[0-9a-f-]{32,36}$/.test(post.body.meta.submissionId), 'submissionId');
+  ok(await p.$eval('#success-wa', a => a.href.startsWith('https://wa.me/601155577037')), 'WhatsApp follow-up');
+  await shot(p, 'naf-success');
+  await p.close();
+});
+
+await t('W14 backend errors are shown; no fake confirmation', async () => {
+  mock.reply = () => ({ ok: false, error: 'Please check these details: phone' });
+  const p = await open('/programmes/nisa-al-fajr/?now=' + T_DEC27);
+  await fillNaf(p);
+  await p.click('#naf-submit');
+  await p.waitForSelector('#form-error:not([hidden])', { timeout: 5000 });
+  ok((await text(p, '#form-error')).includes('Please check these details: phone'), 'error text');
+  eq(await p.$eval('#naf-success', e => e.hidden), true, 'success stays hidden');
+  eq(await p.$eval('#naf-form', e => e.hidden), false, 'form still visible with details');
+  eq(await p.$eval('#f-name', e => e.value), 'Test Muslimah', 'details kept');
+  await p.close();
+  mock.reply = () => ({ ok: true, ref: 'NAF-MY-0001', type: 'Registration', status: 'New', emailed: true });
+});
+
+await t('W15 shop: coming soon, categories, no products, prices or checkout', async () => {
+  const p = await open('/shop/');
+  const body = await p.evaluate(() => document.body.innerText);
+  ok(/New Collection Coming Soon/i.test(body), 'coming soon');
+  eq(await p.$$eval('#shop-products .product-card', e => e.length), 0, 'no products');
+  ok(!/RM\s?\d/.test(await text(p, 'main')), 'no prices');
+  ok(!/add to cart|checkout|buy now/i.test(body), 'no checkout');
+  ok(await p.$$eval('#shop-categories > *', e => e.length) >= 3, 'categories');
+  await p.close();
+});
+
+await t('W16 Journey page: legacy draft deleted on load, nothing saved while typing, honeypot present', async () => {
+  const p = await open('/journeys/journey-with-purpose/', { before: () => { if (location.pathname.startsWith('/journeys/journey-with-purpose')) localStorage.setItem('ss27-draft', '{"icNo":"OLD"}'); } });
+  // evaluateOnNewDocument runs before page scripts, so the page itself must remove the draft.
+  eq(await p.evaluate(() => localStorage.getItem('ss27-draft')), null, 'legacy draft removed');
+  await p.click('#gateSkip');
+  await new Promise(r => setTimeout(r, 1200));
+  await p.evaluate(() => { const el = document.querySelector('[name="fullName"]'); el.value = 'TEST PERSON'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await new Promise(r => setTimeout(r, 1000));
+  const keys = await p.evaluate(() => Object.keys(localStorage));
+  ok(!keys.includes('ss27-draft'), 'no draft saved: ' + keys);
+  ok(await p.$('input[name="website"]'), 'honeypot');
+  ok(/submit the form in one session/.test(await p.evaluate(() => document.body.innerText)), 'notice shown');
+  ok(/Journey with/i.test(await text(p, 'h1')), 'hero intact');
+  ok(await p.$('a[href="/"]'), 'link back to Sirah Academy');
+  await p.close();
+});
+
+await t('W17 old links to the former homepage sections still reach the Journey page', async () => {
+  const p = await open('/#register');
+  await p.waitForFunction(() => location.pathname === '/journeys/journey-with-purpose/', { timeout: 5000 });
+  eq(new URL(p.url()).hash, '#register', 'hash kept');
+  await p.close();
+  const r = await fetch(BASE + '/journeys/journey-with-purpose', { redirect: 'manual' });
+  ok([301, 308].includes(r.status), 'directory without slash redirects');
+});
+
+await t('W18 unknown URLs return the 404 page (status 404, no SPA fallback)', async () => {
+  const p = await open('/does-not-exist/');
+  eq(p._status, 404, 'status');
+  ok(/not (be )?found/i.test(await text(p, 'h1')), '404 heading');
+  ok(await p.$('main a[href="/"]'), 'link home');
+  eq(await p.$eval('meta[name="robots"]', m => m.content.includes('noindex')), true, 'noindex');
+  await p.close();
+});
+
+await t('W19 mobile (390px): menu toggle works and no page overflows horizontally', async () => {
+  for (const path of PAGES) {
+    const p = await open(path, { width: 390, height: 844 });
+    const overflow = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(overflow <= 1, `${path} horizontal overflow ${overflow}px`);
+    if (path !== '/journeys/journey-with-purpose/') {
+      eq(await p.$eval('.nav-toggle', b => getComputedStyle(b).display !== 'none'), true, path + ' toggle visible');
+      await p.click('.nav-toggle');
+      eq(await p.$eval('.nav-toggle', b => b.getAttribute('aria-expanded')), 'true', path + ' expanded');
+      ok(await p.$eval('#site-nav', n => n.getBoundingClientRect().height > 100 && getComputedStyle(n).visibility !== 'hidden'), path + ' menu visible');
+      await p.keyboard.press('Escape');
+      eq(await p.$eval('.nav-toggle', b => b.getAttribute('aria-expanded')), 'false', path + ' Escape closes');
+    }
+    await shot(p, 'mobile' + (path.replace(/\//g, '_') || '_home'));
+    await p.close();
+  }
+});
+
+await t('W20 accessibility basics: skip link, landmarks, current page, labelled controls, reduced motion', async () => {
+  for (const path of PAGES.filter(x => !x.startsWith('/journeys/journey'))) {
+    const p = await open(path, { reducedMotion: true });
+    const a = await p.evaluate(() => ({
+      skip: document.querySelector('a[href="#main"]')?.textContent.trim(),
+      main: !!document.querySelector('main#main'),
+      h1: document.querySelectorAll('h1').length,
+      unlabelled: [...document.querySelectorAll('input:not([type=hidden]):not([tabindex="-1"]), select, textarea')]
+        .filter(el => !(el.labels && el.labels.length) && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby')).map(el => el.name || el.id),
+      hiddenReveal: [...document.querySelectorAll('.reveal')].filter(el => getComputedStyle(el).opacity === '0').length,
+      current: !!document.querySelector('[aria-current="page"]'),
+      imgsNoAlt: [...document.images].filter(i => !i.hasAttribute('alt')).length
+    }));
+    ok(a.skip && a.main, path + ' skip link + main');
+    eq(a.h1, 1, path + ' h1 count');
+    eq(a.unlabelled.length, 0, path + ' unlabelled: ' + a.unlabelled);
+    eq(a.hiddenReveal, 0, path + ' content hidden under reduced motion');
+    eq(a.imgsNoAlt, 0, path + ' images without alt');
+    if (path !== '/') ok(a.current, path + ' aria-current');
+    await p.close();
+  }
+});
+
+await browser.close();
+server.close();
+const failed = results.filter(r => !r[1]);
+console.log(`\n${results.length - failed.length}/${results.length} browser tests passed` + (CHROME ? ` (${CHROME.split(/[\\/]/).pop()})` : ''));
+process.exit(failed.length ? 1 : 0);

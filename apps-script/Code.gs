@@ -1,11 +1,20 @@
 /**
- * Journey with Purpose · Sirah Academy
+ * Sirah Academy · backend (Google Apps Script)
  * Backend pendaftaran: simpan ke Google Sheets + fail ke Google Drive.
  *
+ * Request routing (doPost, JSON body sent as text/plain):
+ *   - no `action` (or action "register_journey") → Journey with Purpose registration
+ *     (unchanged request format used by the existing travel page)
+ *   - action "register_event"                    → Nisa' Al-Fajr / lightweight event registration
+ *   Anything else is rejected.
+ * GET ?action=info → public seat count + payment QR (unchanged).
+ *
  * Cara guna ringkas:
- *  1. Tampal kod ini dalam Apps Script (fail Code.gs), dan fail Index.html sebagai fail HTML bernama "Index".
+ *  1. Tampal kod ini dalam Apps Script (fail Code.gs). Fail HTML "Index" tidak diperlukan lagi
+ *     (laman dihoskan di Cloudflare Pages / Vercel).
  *  2. Jalankan fungsi setup() sekali untuk beri kebenaran dan sediakan Sheet.
- *  3. Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
+ *  3. Deploy > Manage deployments > Edit (pensel) > Version: New version > Deploy.
+ *     Ini mengekalkan URL /exec yang sama. Lihat README.md untuk langkah penuh.
  */
 
 const CONFIG = {
@@ -40,8 +49,134 @@ const CONFIG = {
   RECEIPT_PREFIX: 'RCP-',
   COPY_TO: 'sereneglobalsolution@gmail.com',   // salinan setiap resit & invois
   PACKAGE_NAME: 'Journey with Purpose: Egypt, Madinah & Makkah',
-  TRAVEL_DATES: '1 – 10 February 2027'
+  TRAVEL_DATES: '1 – 10 February 2027',
+
+  // ---- Event registrations (Nisa' Al-Fajr and future lightweight events) ----
+  EVENT_SHEET_NAME: 'Event Registrations',  // logical table: EVENT_REGISTRATIONS
+  EVENT_SEND_CONFIRMATION: true,            // acknowledgement email to the registrant
+  EVENT_NOTIFY_ADMIN: true,                 // notification email to ADMIN_EMAILS
+  EVENT_WHATSAPP: '601155577037',           // contact shown in event emails (confirm, see README)
+  EVENT_CONSENT_VERSION: 'naf-consent-v1',
+
+  // ---- Admin log ----
+  ADMIN_LOG_SHEET: 'ADMIN_LOG',
+
+  // ---- Abuse protection (CacheService; best effort, Apps Script does not expose client IPs) ----
+  RATE_EVENT_PER_10MIN: 60,     // all event registrations, site-wide
+  RATE_JOURNEY_PER_10MIN: 25,   // all travel registrations, site-wide
+  RATE_PER_EMAIL_PER_HOUR: 5,   // per email address, per action
+  DUP_WINDOW_SEC: 900           // identical travel submissions within 15 min return the first reference
 };
+
+/* =====================================================================
+ *  PUBLIC INPUT RULES
+ *  Visitors may only send the fields listed here. Every column whose key
+ *  starts with "_" (status, verified amount, balance, payments, receipt and
+ *  invoice numbers, file links, notes…) is written by this script only.
+ * ===================================================================== */
+
+// Journey with Purpose: one rule per public field. Unknown fields are rejected.
+const JOURNEY_FIELD_RULES = {
+  fullName:       { req: true, max: 120 },
+  preferredName:  { max: 60 },
+  gender:         { req: true, oneOf: ['Female', 'Male'] },
+  icNo:           { req: true, max: 20, re: /^[0-9A-Za-z\- ]+$/ },
+  dob:            { req: true, date: true },
+  phone:          { req: true, phone: true },
+  email:          { req: true, email: true },
+  address:        { req: true, max: 500 },
+  occupation:     { max: 120 },
+  company:        { max: 120 },
+  groupSize:      { req: true, oneOf: ['1', '2', '3', '4', '5', '6+'] },
+  groupNames:     { max: 300 },
+  passportNo:     { req: true, max: 20, re: /^[0-9A-Za-z\- ]+$/ },
+  passportPlace:  { max: 80 },
+  passportIssue:  { req: true, date: true },
+  passportExpiry: { req: true, date: true },
+  umrahBefore:    { req: true, oneOf: ['First time', 'Been before'] },
+  roommate:       { max: 120 },
+  health:         { max: 1000 },
+  diet:           { max: 200 },
+  emName:         { req: true, max: 120 },
+  emRelation:     { req: true, max: 60 },
+  emPhone:        { req: true, phone: true },
+  hopes:          { max: 2000 },
+  source:         { max: 80 },
+  payType:        { req: true, oneOf: ['Deposit', 'Full payment'] },
+  amountPaid:     { req: true, amount: true },
+  payDate:        { req: true, date: true },
+  agreeTerms:     { req: true, oneOf: ['Yes', 'Ya'] },
+  agreePdpa:      { req: true, oneOf: ['Yes', 'Ya'] },
+  agreePhoto:     { oneOf: ['Yes', 'No', 'Ya', 'Tidak'] }
+};
+const HONEYPOT_FIELD = 'website';  // hidden field; humans leave it empty
+const JOURNEY_FILE_KEYS = ['passport', 'photo', 'vaccine', 'receipt'];
+
+// Event registration fields (Nisa' Al-Fajr). Unknown fields are rejected.
+const EVENT_FIELD_RULES = {
+  fullName:     { req: true, max: 100, min: 2 },
+  email:        { req: true, email: true },
+  phone:        { req: true, phone: true },
+  country:      { req: true, max: 40 },
+  editionId:    { req: true, max: 40, re: /^[A-Z0-9-]+$/ },
+  participants: { req: true, int: [1, 10] },
+  consent:      { req: true, bool: true }
+};
+
+/* =====================================================================
+ *  EVENT CONFIGURATION (server-side source of truth for validation)
+ *  Keep `id`, `country` and `mode` identical to
+ *  assets/js/data/programmes.js → NAF_EDITIONS (tests/check-site.mjs checks this).
+ *  mode 'register' = details confirmed (registration, not a paid booking)
+ *  mode 'interest' = details not final (interest list only)
+ *  Fill `start`/`end` (ISO with offset) only when date AND year are confirmed;
+ *  registration closes automatically at `start`.
+ * ===================================================================== */
+const EVENT_PROGRAMMES = {
+  'nisa-al-fajr': { name: "Nisa' Al-Fajr", refPrefix: 'NAF', countries: { 'Malaysia': 'MY', 'Egypt': 'EG', 'Türkiye': 'TR' } }
+};
+const EVENT_EDITIONS = [
+  { id: 'NAF-MY-1', programme: 'nisa-al-fajr', country: 'Malaysia', label: 'Edition 1', mode: 'register',
+    dates: '31 December 2026 – 1 January 2027', venue: 'Masjid Syakirin, KLCC, Kuala Lumpur', time: '6.00 PM – 10.00 AM (1 January)',
+    start: '2026-12-31T18:00:00+08:00', end: '2027-01-01T10:00:00+08:00' },
+  { id: 'NAF-MY-2', programme: 'nisa-al-fajr', country: 'Malaysia', label: 'Edition 2', mode: 'interest',
+    dates: '13–14 February (year to be confirmed)', venue: 'MyDC, Wangsa Maju', time: '', start: '', end: '' },
+  { id: 'NAF-MY-3', programme: 'nisa-al-fajr', country: 'Malaysia', label: 'Edition 3', mode: 'interest',
+    dates: '20–21 March (year to be confirmed)', venue: 'MyDC, Wangsa Maju', time: '', start: '', end: '' },
+  { id: 'NAF-EG-1', programme: 'nisa-al-fajr', country: 'Egypt', label: 'Edition 1', mode: 'interest',
+    dates: '31 December & 1 January (year to be confirmed)', venue: '', time: '', start: '', end: '' },
+  { id: 'NAF-EG-2', programme: 'nisa-al-fajr', country: 'Egypt', label: 'Edition 2', mode: 'interest',
+    dates: '8 January & 9 January (year to be confirmed)', venue: '', time: '', start: '', end: '' },
+  { id: 'NAF-EG-3', programme: 'nisa-al-fajr', country: 'Egypt', label: 'Edition 3', mode: 'interest',
+    dates: '5 March & 6 March (year to be confirmed)', venue: '', time: '', start: '', end: '' },
+  { id: 'NAF-TR-TBA', programme: 'nisa-al-fajr', country: 'Türkiye', label: 'Upcoming Türkiye editions', mode: 'interest',
+    dates: 'Dates to be announced', venue: '', time: '', start: '', end: '' }
+];
+
+const EVENT_STATUSES = ['New', 'Interest registered', 'Contacted', 'Confirmed', 'Waitlisted', 'Cancelled'];
+const EVENT_COLUMNS = [
+  ['Record ID', 'recordId'],
+  ['Reference', 'ref'],
+  ['Submitted at', 'submittedAt'],
+  ['Programme', 'programme'],
+  ['Country', 'country'],
+  ['Edition ID', 'editionId'],
+  ['Edition', 'editionLabel'],
+  ['Edition dates', 'editionDates'],
+  ['Venue', 'venue'],
+  ['Type', 'type'],
+  ['Status', 'status'],
+  ['Full name', 'fullName'],
+  ['Email', 'email'],
+  ['WhatsApp', 'phone'],
+  ['Participants', 'participants'],
+  ['Consent', 'consent'],
+  ['Consent version', 'consentVersion'],
+  ['Source page', 'sourcePage'],
+  ['Admin notes', 'adminNotes'],
+  ['Updated at', 'updatedAt']
+];
+const ADMIN_LOG_COLUMNS = ['Timestamp', 'Admin', 'Action', 'Reference', 'Details'];
 
 const STATUSES = ['Menunggu semakan', 'Deposit disahkan', 'Bayaran penuh disahkan', 'Senarai menunggu', 'Batal'];
 
@@ -129,12 +264,161 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  let data;
   try {
-    const data = JSON.parse(e.postData.contents);
-    return json_(submitRegistration(data));
+    data = JSON.parse(e && e.postData && e.postData.contents);
   } catch (err) {
-    return json_({ ok: false, error: String(err && err.message || err) });
+    return json_({ ok: false, error: 'Invalid request.' });
   }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return json_({ ok: false, error: 'Invalid request.' });
+  return json_(route_(data));
+}
+
+/** Explicit request routing. Requests without `action` keep the original travel-registration behaviour. */
+function route_(data) {
+  const action = data.action === undefined || data.action === null || data.action === '' ? 'register_journey' : String(data.action);
+  if (action === 'register_journey') return submitRegistration(data);
+  if (action === 'register_event') return registerEvent(data);
+  return { ok: false, error: 'Unknown request.' };
+}
+
+/* ---------------- Errors: visitor-safe messages only ---------------- */
+
+/** An error whose message is safe to show to the public. Anything else becomes a generic message. */
+function PublicError(message) { this.name = 'PublicError'; this.message = message; this.isPublic = true; }
+PublicError.prototype = Object.create(Error.prototype);
+
+function publicMessage_(err) {
+  if (err && err.isPublic) return err.message;
+  // Log the technical detail for the script owner (Executions log); never send it to visitors.
+  console.error('Unhandled error: ' + (err && err.stack || err));
+  if (err && /lock/i.test(String(err.message))) return 'The server is busy. Please try again in a minute.';
+  return 'Sorry, something went wrong on our side. Please try again, or contact us on WhatsApp.';
+}
+
+/* ---------------- Validation helpers ---------------- */
+
+const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[A-Za-z]{2,}$/;
+
+/**
+ * Validates `fields` against `rules`. Rejects unknown keys (so internal "_" columns can never be
+ * supplied by a visitor) and returns a cleaned copy containing only known keys.
+ */
+function validateFields_(fields, rules, opts) {
+  opts = opts || {};
+  if (!fields || typeof fields !== 'object' || Array.isArray(fields)) throw new PublicError('Invalid request.');
+  const allowed = Object.keys(rules).concat(opts.extra || []);
+  const unknown = Object.keys(fields).filter(k => allowed.indexOf(k) === -1);
+  if (unknown.length) throw new PublicError('Unexpected field(s) in request: ' + unknown.slice(0, 5).map(k => String(k).slice(0, 30)).join(', '));
+
+  const out = {}, missing = [], invalid = [];
+  Object.keys(rules).forEach(k => {
+    const r = rules[k];
+    let v = fields[k];
+    if (r.bool) {
+      const ok = v === true || v === 'true' || v === 'Yes' || v === 'on';
+      if (r.req && !ok) missing.push(k);
+      out[k] = ok;
+      return;
+    }
+    if (v !== undefined && v !== null && typeof v !== 'string' && typeof v !== 'number') { invalid.push(k); return; }
+    v = v === undefined || v === null ? '' : String(v).trim();
+    if (!v) { if (r.req) missing.push(k); out[k] = ''; return; }
+    let ok = true;
+    if (r.max && v.length > r.max) ok = false;
+    if (r.min && v.length < r.min) ok = false;
+    if (r.oneOf && r.oneOf.indexOf(v) === -1) ok = false;
+    if (r.re && !r.re.test(v)) ok = false;
+    if (r.email && (v.length > 120 || !EMAIL_RE.test(v))) ok = false;
+    if (r.phone) { const d = v.replace(/\D/g, ''); if (d.length < 8 || d.length > 15 || !/^[+\d][\d\s().-]*$/.test(v)) ok = false; }
+    if (r.date && !validIsoDate_(v)) ok = false;
+    if (r.amount) { const n = Number(v.replace(/[^\d.]/g, '')); if (!(n > 0) || n > CONFIG.PRICE * 10 || !/^[\d,.\sRMrm]+$/.test(v)) ok = false; }
+    if (r.int) { const n = Number(v); if (!Number.isInteger(n) || n < r.int[0] || n > r.int[1]) ok = false; else v = n; }
+    if (!ok) invalid.push(k);
+    out[k] = v;
+  });
+  if (missing.length) throw new PublicError('Some details are missing: ' + missing.join(', '));
+  if (invalid.length) throw new PublicError('Please check these details: ' + invalid.join(', '));
+  return out;
+}
+
+function validIsoDate_(s) {
+  const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] && +m[1] >= 1900 && +m[1] <= 2100;
+}
+
+/** Honeypot: bots fill every field. Treated as a failed submission (no record, no fake success). */
+function checkHoneypot_(fields) {
+  if (fields && fields[HONEYPOT_FIELD] && String(fields[HONEYPOT_FIELD]).trim()) {
+    console.warn('Honeypot triggered');
+    throw new PublicError('Your submission could not be processed. Please contact us on WhatsApp.');
+  }
+}
+
+/* ---------------- Abuse protection (CacheService) ---------------- */
+
+function hash_(s) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8)).slice(0, 32);
+}
+
+/** Simple fixed-window counter. Throws when the limit is exceeded. */
+function rateLimit_(key, limit, windowSec) {
+  const cache = CacheService.getScriptCache();
+  const bucket = Math.floor(Date.now() / (windowSec * 1000));
+  const k = 'rl:' + key + ':' + bucket;
+  const n = Number(cache.get(k) || 0) + 1;
+  cache.put(k, String(n), windowSec + 5);
+  if (n > limit) throw new PublicError('There have been too many submissions in a short time. Please try again in a few minutes.');
+}
+
+/** Returns a previously stored result for this idempotency key, if any. */
+function recallSubmission_(key) {
+  if (!key) return null;
+  const v = CacheService.getScriptCache().get('sub:' + key);
+  try { return v ? JSON.parse(v) : null; } catch (e) { return null; }
+}
+function rememberSubmission_(key, result, ttlSec) {
+  if (!key) return;
+  CacheService.getScriptCache().put('sub:' + key, JSON.stringify(result), Math.min(21600, ttlSec || 21600));
+}
+function submissionKey_(meta) {
+  const id = meta && meta.submissionId;
+  return id && /^[A-Za-z0-9-]{8,64}$/.test(String(id)) ? hash_('id:' + id) : '';
+}
+
+/* ---------------- Uploaded file checks ---------------- */
+
+// Checks the real file signature ("magic bytes"), not just the declared MIME type.
+function sniffType_(bytes) {
+  const b = i => (bytes[i] || 0) & 0xFF;
+  if (b(0) === 0xFF && b(1) === 0xD8 && b(2) === 0xFF) return 'image/jpeg';
+  if (b(0) === 0x89 && b(1) === 0x50 && b(2) === 0x4E && b(3) === 0x47) return 'image/png';
+  if (b(0) === 0x52 && b(1) === 0x49 && b(2) === 0x46 && b(3) === 0x46 && b(8) === 0x57 && b(9) === 0x45 && b(10) === 0x42 && b(11) === 0x50) return 'image/webp';
+  if (b(0) === 0x25 && b(1) === 0x50 && b(2) === 0x44 && b(3) === 0x46) return 'application/pdf';
+  return '';
+}
+
+function decodeUpload_(key, file) {
+  if (!file || typeof file !== 'object' || typeof file.data !== 'string') throw new PublicError(FILE_KEYS[key] + ' could not be read. Please upload it again.');
+  const declared = String(file.type || '');
+  if (ALLOWED_TYPES.indexOf(declared) === -1) throw new PublicError(FILE_KEYS[key] + ': please use a JPG, PNG, WebP image or a PDF.');
+  // Base64 is ~4/3 of the binary size: reject oversize uploads before decoding.
+  if (file.data.length > Math.ceil(CONFIG.MAX_FILE_MB * 1024 * 1024 * 4 / 3) + 16) throw new PublicError(FILE_KEYS[key] + ' is larger than ' + CONFIG.MAX_FILE_MB + 'MB.');
+  let bytes;
+  try { bytes = Utilities.base64Decode(file.data); } catch (e) { throw new PublicError(FILE_KEYS[key] + ' could not be read. Please upload it again.'); }
+  if (!bytes || !bytes.length) throw new PublicError(FILE_KEYS[key] + ' is empty.');
+  if (bytes.length > CONFIG.MAX_FILE_MB * 1024 * 1024) throw new PublicError(FILE_KEYS[key] + ' is larger than ' + CONFIG.MAX_FILE_MB + 'MB.');
+  const actual = sniffType_(bytes);
+  if (!actual || actual !== declared) throw new PublicError(FILE_KEYS[key] + ' does not look like a valid ' + (declared === 'application/pdf' ? 'PDF' : 'image') + ' file.');
+  return { bytes: bytes, type: actual };
+}
+
+/** Participant documents must never be link-shared. Removes any "anyone with the link" access. */
+function makePrivate_(file) {
+  try { file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (e) { console.warn('setSharing failed: ' + (e && e.message)); }
+  return file;
 }
 
 function json_(obj) {
@@ -171,49 +455,76 @@ function getPublicInfo() {
 
 /* ---------------- Hantar pendaftaran ---------------- */
 
+/**
+ * Journey with Purpose registration. Request format is unchanged:
+ *   { fields: {...public fields...}, files: { passport, photo, vaccine?, receipt }, meta?: { submissionId? } }
+ * Returns { ok: true, ref } or { ok: false, error } (also when called through google.script.run).
+ */
 function submitRegistration(payload) {
-  const f = (payload && payload.fields) || {};
-  const files = (payload && payload.files) || {};
+  try {
+    return submitRegistration_(payload);
+  } catch (err) {
+    return { ok: false, error: publicMessage_(err) };
+  }
+}
 
-  // Semakan asas
-  const required = ['fullName', 'gender', 'icNo', 'dob', 'phone', 'email', 'address', 'passportNo', 'passportIssue', 'passportExpiry',
-    'umrahBefore', 'emName', 'emRelation', 'emPhone', 'payType', 'amountPaid', 'payDate'];
-  const missing = required.filter(k => !String(f[k] || '').trim());
-  if (missing.length) return { ok: false, error: 'Some details are missing: ' + missing.join(', ') };
-  if (!files.passport || !files.photo || !files.receipt) return { ok: false, error: 'Required documents have not been uploaded.' };
-  const yes = v => v === 'Yes' || v === 'Ya';
-  if (!yes(f.agreeTerms) || !yes(f.agreePdpa)) return { ok: false, error: 'Please agree to the terms and the data consent.' };
+function submitRegistration_(payload) {
+  if (!payload || typeof payload !== 'object') throw new PublicError('Invalid request.');
+  const rawFields = payload.fields;
+  const files = payload.files || {};
+  if (typeof files !== 'object' || Array.isArray(files)) throw new PublicError('Invalid request.');
+
+  // 1. Strict allowlist + validation. Internal "_" columns can never come from the visitor.
+  checkHoneypot_(rawFields);
+  const f = validateFields_(rawFields, JOURNEY_FIELD_RULES, { extra: [HONEYPOT_FIELD] });
+  f.passportNo = f.passportNo.toUpperCase();
+  if (Object.keys(files).some(k => JOURNEY_FILE_KEYS.indexOf(k) === -1)) throw new PublicError('Unexpected file in request.');
+  if (!files.passport || !files.photo || !files.receipt) throw new PublicError('Required documents have not been uploaded.');
+
+  // 2. Decode and verify every file BEFORE anything is written.
+  const decoded = {};
+  JOURNEY_FILE_KEYS.forEach(k => { if (files[k]) decoded[k] = decodeUpload_(k, files[k]); });
+
+  // 3. Duplicate protection: retry with the same submissionId, or identical person within the window.
+  const meta = payload.meta || {};
+  const subKey = submissionKey_(meta);
+  const fpKey = hash_('journey:' + f.email.toLowerCase() + '|' + f.passportNo.replace(/\W/g, '') + '|' + f.icNo.replace(/\W/g, ''));
+  const prior = recallSubmission_(subKey) || recallSubmission_(fpKey);
+  if (prior && prior.ref) return { ok: true, ref: prior.ref, duplicate: true };
+
+  rateLimit_('journey', CONFIG.RATE_JOURNEY_PER_10MIN, 600);
+  rateLimit_('journey-email:' + hash_(f.email.toLowerCase()), CONFIG.RATE_PER_EMAIL_PER_HOUR, 3600);
 
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
+    // Re-check inside the lock (two identical requests may arrive together).
+    const again = recallSubmission_(subKey) || recallSubmission_(fpKey);
+    if (again && again.ref) return { ok: true, ref: again.ref, duplicate: true };
+
     const sh = getSheet_();
     const row = sh.getLastRow() + 1;
     const ref = CONFIG.REF_PREFIX + String(nextRefNo_(sh)).padStart(3, '0');
-    const tz = Session.getScriptTimeZone();
 
     const parent = folder_();
     const safeName = safeName_(f.fullName);
 
     const links = {};
-    Object.keys(FILE_KEYS).forEach(k => {
-      const file = files[k];
-      if (!file || !file.data) return;
-      const type = String(file.type || '');
-      if (ALLOWED_TYPES.indexOf(type) === -1) throw new Error('File type not allowed: ' + type);
-      const bytes = Utilities.base64Decode(file.data);
-      if (bytes.length > CONFIG.MAX_FILE_MB * 1024 * 1024) throw new Error(FILE_KEYS[k] + ' is larger than ' + CONFIG.MAX_FILE_MB + 'MB.');
-      const ext = type === 'application/pdf' ? '.pdf' : type === 'image/png' ? '.png' : type === 'image/webp' ? '.webp' : '.jpg';
-      const blob = Utilities.newBlob(bytes, type, ref + ' - ' + safeName + ' - ' + FILE_KEYS[k] + ext);
-      links[k] = docFolder_(k).createFile(blob).getUrl();
+    Object.keys(decoded).forEach(k => {
+      const d = decoded[k];
+      const ext = d.type === 'application/pdf' ? '.pdf' : d.type === 'image/png' ? '.png' : d.type === 'image/webp' ? '.webp' : '.jpg';
+      const blob = Utilities.newBlob(d.bytes, d.type, ref + ' - ' + safeName + ' - ' + FILE_KEYS[k] + ext);
+      links[k] = makePrivate_(docFolder_(k).createFile(blob)).getUrl();
     });
 
+    // The visitor's amount is a CLAIM (amountPaid). Verified amount and balance are set only
+    // by the admin "Sahkan bayaran" workflow, so the balance starts from verified = 0.
     const paid = Number(String(f.amountPaid).replace(/[^\d.]/g, '')) || 0;
     const values = {
       _ts: new Date(),
       _ref: ref,
       _status: 'Menunggu semakan',
-      _balance: Math.max(0, CONFIG.PRICE - paid),
+      _balance: CONFIG.PRICE,
       _f_passport: links.passport || '',
       _f_photo: links.photo || '',
       _f_vaccine: links.vaccine || 'Akan dihantar kemudian',
@@ -224,6 +535,7 @@ function submitRegistration(payload) {
 
     const rowValues = COLUMNS.map(([, key]) => {
       if (key in values) return values[key];
+      if (key.charAt(0) === '_') return '';          // admin-managed: never from the request
       return clean_(f[key]);
     });
 
@@ -233,14 +545,230 @@ function submitRegistration(payload) {
     sh.getRange(row, colIndex_('_balance')).setNumberFormat('#,##0');
     SpreadsheetApp.flush();
 
-    const info = { ref, f, paid, balance: values._balance, folderUrl: parent.getUrl(), links };
-    try { if (CONFIG.SEND_CONFIRMATION && f.email) sendConfirmation_(info); } catch (e) { console.warn('Emel peserta gagal: ' + e); }
-    try { if (CONFIG.ADMIN_EMAILS) sendAdmin_(info); } catch (e) { console.warn('Emel admin gagal: ' + e); }
+    const result = { ok: true, ref: ref };
+    rememberSubmission_(subKey, result);
+    rememberSubmission_(fpKey, result, CONFIG.DUP_WINDOW_SEC);
 
-    return { ok: true, ref: ref };
+    // Emails show the claimed amount and the balance expected once it is verified.
+    const info = { ref, f, paid, balance: Math.max(0, CONFIG.PRICE - paid), folderUrl: parent.getUrl(), links };
+    try { if (CONFIG.SEND_CONFIRMATION && f.email) sendConfirmation_(info); } catch (e) { console.warn('Participant email failed for ' + ref + ': ' + (e && e.message)); }
+    try { if (CONFIG.ADMIN_EMAILS) sendAdmin_(info); } catch (e) { console.warn('Admin email failed for ' + ref + ': ' + (e && e.message)); }
+
+    return result;
   } finally {
     lock.releaseLock();
   }
+}
+
+/* =====================================================================
+ *  EVENT REGISTRATION (Nisa' Al-Fajr)
+ *  { action: 'register_event', fields: { fullName, email, phone, country, editionId,
+ *    participants, consent, website? }, meta?: { submissionId?, page? } }
+ *  → { ok: true, ref, type: 'Registration'|'Interest', status, duplicate?, emailed }
+ *  No payment records are created: pricing/payment for events is not approved yet.
+ * ===================================================================== */
+
+function registerEvent(payload) {
+  try {
+    return registerEvent_(payload);
+  } catch (err) {
+    return { ok: false, error: publicMessage_(err) };
+  }
+}
+
+function findEdition_(id) {
+  for (let i = 0; i < EVENT_EDITIONS.length; i++) if (EVENT_EDITIONS[i].id === id) return EVENT_EDITIONS[i];
+  return null;
+}
+
+function registerEvent_(payload) {
+  if (!payload || typeof payload !== 'object') throw new PublicError('Invalid request.');
+  checkHoneypot_(payload.fields);
+  const f = validateFields_(payload.fields, EVENT_FIELD_RULES, { extra: [HONEYPOT_FIELD] });
+
+  // Edition and country must match the server configuration exactly.
+  const ed = findEdition_(f.editionId);
+  if (!ed) throw new PublicError('This edition is not available. Please refresh the page and choose again.');
+  const prog = EVENT_PROGRAMMES[ed.programme];
+  if (!prog || !Object.prototype.hasOwnProperty.call(prog.countries, f.country)) throw new PublicError('Please choose a valid country.');
+  if (ed.country !== f.country) throw new PublicError('The selected edition does not belong to the selected country.');
+  if (ed.start && Date.now() >= Date.parse(ed.start)) throw new PublicError('Registration for this edition has closed.');
+
+  const email = f.email.toLowerCase();
+  const meta = payload.meta || {};
+  const subKey = submissionKey_(meta);
+  const prior = recallSubmission_(subKey);
+  if (prior && prior.ref) return Object.assign({}, prior, { duplicate: true });
+
+  rateLimit_('event', CONFIG.RATE_EVENT_PER_10MIN, 600);
+  rateLimit_('event-email:' + hash_(email), CONFIG.RATE_PER_EMAIL_PER_HOUR, 3600);
+
+  const type = ed.mode === 'register' ? 'Registration' : 'Interest';
+  const status = type === 'Registration' ? 'New' : 'Interest registered';
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = getEventSheet_();
+
+    // One active registration per email per edition.
+    const existing = findEventRegistration_(sh, email, ed.id);
+    if (existing) {
+      const dup = { ok: true, ref: existing.ref, type: existing.type || type, status: existing.status, duplicate: true, emailed: false };
+      rememberSubmission_(subKey, dup);
+      return dup;
+    }
+
+    const code = prog.countries[ed.country];
+    const ref = nextEventRef_(sh, prog.refPrefix + '-' + code + '-');
+    const now = new Date();
+    const record = {
+      recordId: Utilities.getUuid(),
+      ref: ref,
+      submittedAt: now,
+      programme: prog.name,
+      country: ed.country,
+      editionId: ed.id,
+      editionLabel: ed.label,
+      editionDates: ed.dates,
+      venue: ed.venue || 'To be announced',
+      type: type,
+      status: status,
+      fullName: f.fullName,
+      email: email,
+      phone: f.phone,
+      participants: f.participants,
+      consent: 'Yes',
+      consentVersion: CONFIG.EVENT_CONSENT_VERSION,
+      sourcePage: String(meta.page || '').slice(0, 120),
+      adminNotes: '',
+      updatedAt: now
+    };
+    const row = sh.getLastRow() + 1;
+    const vals = EVENT_COLUMNS.map(([, k]) => (record[k] instanceof Date || typeof record[k] === 'number') ? record[k] : clean_(record[k]));
+    sh.getRange(row, 1, 1, EVENT_COLUMNS.length).setNumberFormat('@');
+    sh.getRange(row, 1, 1, EVENT_COLUMNS.length).setValues([vals]);
+    sh.getRange(row, eventCol_('submittedAt')).setNumberFormat('dd/mm/yyyy hh:mm');
+    sh.getRange(row, eventCol_('updatedAt')).setNumberFormat('dd/mm/yyyy hh:mm');
+    sh.getRange(row, eventCol_('participants')).setNumberFormat('0');
+    SpreadsheetApp.flush();
+
+    let emailed = false;
+    try { if (CONFIG.EVENT_SEND_CONFIRMATION) { sendEventConfirmation_(record, ed); emailed = true; } } catch (e) { console.warn('Event email failed for ' + ref + ': ' + (e && e.message)); }
+    try { if (CONFIG.EVENT_NOTIFY_ADMIN && CONFIG.ADMIN_EMAILS) sendEventAdmin_(record, ed); } catch (e) { console.warn('Event admin email failed for ' + ref + ': ' + (e && e.message)); }
+
+    const result = { ok: true, ref: ref, type: type, status: status, emailed: emailed };
+    rememberSubmission_(subKey, result);
+    return result;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function eventCol_(key) { return EVENT_COLUMNS.findIndex(c => c[1] === key) + 1; }
+
+function getEventSheet_() {
+  const ss = SpreadsheetApp.openById(sheetId_());
+  let sh = ss.getSheetByName(CONFIG.EVENT_SHEET_NAME);
+  const headers = EVENT_COLUMNS.map(c => c[0]);
+  if (!sh) {
+    sh = ss.insertSheet(CONFIG.EVENT_SHEET_NAME);
+    sh.getRange(1, 1, 1, headers.length).setValues([headers])
+      .setFontWeight('bold').setBackground('#3A1240').setFontColor('#FFF6EF').setVerticalAlignment('middle');
+    sh.setFrozenRows(1);
+    sh.setFrozenColumns(2);
+    sh.setRowHeight(1, 34);
+    sh.setColumnWidths(1, headers.length, 150);
+    const rule = SpreadsheetApp.newDataValidation().requireValueInList(EVENT_STATUSES, true).setAllowInvalid(false).build();
+    sh.getRange(2, eventCol_('status'), 999, 1).setDataValidation(rule);
+  } else if (sh.getLastColumn() < headers.length || sh.getRange(1, 1, 1, headers.length).getValues()[0].some((h, i) => h !== headers[i])) {
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold').setBackground('#3A1240').setFontColor('#FFF6EF');
+  }
+  return sh;
+}
+
+function findEventRegistration_(sh, email, editionId) {
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return null;
+  const data = sh.getRange(2, 1, n, EVENT_COLUMNS.length).getValues();
+  const ci = k => eventCol_(k) - 1;
+  for (let i = 0; i < data.length; i++) {
+    const r = data[i];
+    if (String(r[ci('email')]).toLowerCase() === email && String(r[ci('editionId')]) === editionId && r[ci('status')] !== 'Cancelled') {
+      return { ref: r[ci('ref')], type: r[ci('type')], status: r[ci('status')] };
+    }
+  }
+  return null;
+}
+
+/**
+ * Next reference for a prefix such as "NAF-MY-": max(stored counter, highest number in the sheet) + 1.
+ * Must be called while holding the script lock. Row numbers are never used as identifiers.
+ */
+function nextEventRef_(sh, prefix) {
+  const props = PropertiesService.getScriptProperties();
+  const pk = 'SEQ_' + prefix;
+  let max = Number(props.getProperty(pk) || 0);
+  const n = sh.getLastRow() - 1;
+  if (n > 0) {
+    sh.getRange(2, eventCol_('ref'), n, 1).getValues().forEach(([r]) => {
+      const s = String(r);
+      if (s.indexOf(prefix) === 0) max = Math.max(max, Number(s.slice(prefix.length)) || 0);
+    });
+  }
+  const next = max + 1;
+  props.setProperty(pk, String(next));
+  return prefix + String(next).padStart(4, '0');
+}
+
+function sendEventConfirmation_(r, ed) {
+  const isReg = r.type === 'Registration';
+  const wa = 'https://wa.me/' + CONFIG.EVENT_WHATSAPP;
+  const html =
+    '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;background:#FFF6EF;border:1px solid #F0D3C3;border-radius:18px;overflow:hidden">' +
+    '<div style="background:#3A1240;color:#FFF6EF;padding:26px;text-align:center">' +
+    '<div style="letter-spacing:4px;font-size:12px;color:#FBB72B">SIRAH ACADEMY</div>' +
+    '<div style="font-size:28px;margin-top:6px;font-weight:bold">' + esc_(r.programme) + '</div></div>' +
+    '<div style="padding:26px;color:#3A1240;font-size:15px;line-height:1.6">' +
+    '<p>Assalamualaikum ' + esc_(r.fullName) + ',</p>' +
+    (isReg
+      ? '<p>Thank you for registering. We have received your registration and our team will contact you on WhatsApp to confirm your place.</p>'
+      : '<p>Thank you for your interest. The details of this edition are not final yet, so this is <b>not a confirmed booking</b>. We will contact you on WhatsApp once the details are confirmed.</p>') +
+    '<p style="text-align:center;margin:22px 0"><span style="border:1px dashed #D98A0B;border-radius:10px;padding:10px 18px;letter-spacing:2px;font-weight:bold">Reference: ' + esc_(r.ref) + '</span></p>' +
+    '<table style="width:100%;font-size:14px;border-collapse:collapse">' +
+    row_('Country', r.country) + row_('Edition', r.editionLabel) + row_('Dates', r.editionDates) + row_('Venue', r.venue) +
+    row_('Time', ed.time) + row_('Participants', String(r.participants)) + '</table>' +
+    '<p>No payment has been taken. Any fees and payment details will be shared by our team.</p>' +
+    '<p>Questions? Message Ameera on <a href="' + wa + '" style="color:#3A1240">WhatsApp</a>.</p>' +
+    '<p>— The Sirah Academy team</p></div></div>';
+  sendMail_({ to: r.email, subject: (isReg ? 'Registration received · ' : 'Interest received · ') + r.ref + ' · ' + r.programme, htmlBody: html, name: 'Sirah Academy' });
+}
+
+function sendEventAdmin_(r, ed) {
+  const html = '<div style="font-family:Arial,sans-serif;font-size:14px">' +
+    '<h2 style="color:#3A1240">' + esc_(r.programme) + ': ' + esc_(r.type) + ' ' + esc_(r.ref) + '</h2><table style="border-collapse:collapse">' +
+    row_('Nama', r.fullName) + row_('E-mel', r.email) + row_('WhatsApp', r.phone) + row_('Negara', r.country) +
+    row_('Edisi', r.editionLabel + ' · ' + r.editionDates) + row_('Peserta', String(r.participants)) + '</table>' +
+    '<p><a href="https://docs.google.com/spreadsheets/d/' + sheetId_() + '">Buka Sheet</a> (tab "' + esc_(CONFIG.EVENT_SHEET_NAME) + '")</p></div>';
+  sendMail_({ to: CONFIG.ADMIN_EMAILS, subject: r.programme + ' ' + r.type + ' ' + r.ref + ' · ' + r.fullName, htmlBody: html, name: 'Borang Sirah Academy' });
+}
+
+/* ---------------- Admin log ---------------- */
+
+/** Appends an audit row to ADMIN_LOG. Never throws (must not break the admin workflow). */
+function logAdmin_(action, ref, details) {
+  try {
+    const ss = SpreadsheetApp.openById(sheetId_());
+    let sh = ss.getSheetByName(CONFIG.ADMIN_LOG_SHEET);
+    if (!sh) {
+      sh = ss.insertSheet(CONFIG.ADMIN_LOG_SHEET);
+      sh.getRange(1, 1, 1, ADMIN_LOG_COLUMNS.length).setValues([ADMIN_LOG_COLUMNS]).setFontWeight('bold');
+      sh.setFrozenRows(1);
+    }
+    let who = '';
+    try { who = Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail(); } catch (e) {}
+    sh.appendRow([new Date(), who, action, clean_(ref), clean_(details)]);
+  } catch (e) { console.warn('Admin log failed: ' + (e && e.message)); }
 }
 
 /* ---------------- Sheet helpers ---------------- */
@@ -309,7 +837,7 @@ function colIndex_(key) {
 function clean_(v) {
   if (v === undefined || v === null) return '';
   let s = String(v).trim().slice(0, 2000);
-  if (/^[=+\-@]/.test(s)) s = "'" + s; // elak formula injection
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // elak formula injection (=, +, -, @, tab, CR)
   return s;
 }
 
@@ -404,6 +932,9 @@ function setup() {
   Logger.log('Hantar sebagai: ' + Session.getEffectiveUser().getEmail() + ' | Alias tersedia: ' + JSON.stringify(GmailApp.getAliases()));
   Logger.log('Sheet sedia: ' + sh.getName() + ' | Folder: ' + folder.getName());
   Logger.log('Maklumat awam: ' + JSON.stringify(getPublicInfo()).slice(0, 200));
+  getEventSheet_();
+  Logger.log('Tab acara sedia: ' + CONFIG.EVENT_SHEET_NAME);
+  Logger.log(driveSharingReport_());
 }
 
 
@@ -430,6 +961,13 @@ function onOpen() {
     .addSeparator()
     .addItem('Hantar semula resit terakhir', 'resendReceipt')
     .addItem('Buka WhatsApp peserta', 'openWhatsApp')
+    .addSeparator()
+    .addSubMenu(SpreadsheetApp.getUi().createMenu("Nisa' Al-Fajr / acara")
+      .addItem('Ringkasan ikut edisi', 'eventSummary')
+      .addItem('Tapis ikut negara / edisi (buka penapis)', 'eventFilter'))
+    .addSubMenu(SpreadsheetApp.getUi().createMenu('Keselamatan')
+      .addItem('Sediakan tab & lindungi lajur dalaman', 'setupAdminTabs')
+      .addItem('Semak perkongsian folder Drive', 'auditDriveSharing'))
     .addToUi();
   // onOpen ialah 'simple trigger': guna Sheet aktif terus (openById tidak dibenarkan di sini)
   try { const sh = SpreadsheetApp.getActive().getSheetByName(CONFIG.SHEET_NAME); if (sh) applyRowColors_(sh); } catch (e) { console.warn('Warna baris: ' + e); }
@@ -604,7 +1142,7 @@ function confirmPayment(row, p) {
     const status = balance <= 0 ? 'Bayaran penuh disahkan' : 'Deposit disahkan';
 
     const pdf = docPdf_('receipt', d, { no: receiptNo, issued: dateStr, history, verified, balance, received: amount, kind: p.kind });
-    const file = docFolder_('rcp').createFile(pdf);
+    const file = makePrivate_(docFolder_('rcp').createFile(pdf));
     sendDocEmail_('receipt', d, { no: receiptNo, amount, verified, balance, kind: p.kind }, pdf);
 
     const name = d.preferredName || d.fullName;
@@ -628,6 +1166,7 @@ function confirmPayment(row, p) {
       setCell_(sh, row, '_note', (prev ? prev + '\n' : '') + dateStr + ': ' + p.note, '@');
     }
     SpreadsheetApp.flush();
+    logAdmin_('Payment verified · receipt ' + receiptNo, d._ref, p.kind + ' ' + money_(amount) + ' · verified ' + money_(verified) + ' · balance ' + money_(balance));
     return { receiptNo, pdfUrl: file.getUrl(), waUrl, email: d.email, status, verified: money_(verified), balance: money_(balance) };
   } finally {
     lock.releaseLock();
@@ -711,7 +1250,7 @@ function requestInvoice() {
     const dueDate = balance > 0 ? CONFIG.BALANCE_DUE : '';
     const x = { no: invoiceNo, issued, history, verified, balance, due: balance, dueDate, state };
     const pdf = docPdf_('invoice', d, x);
-    const file = docFolder_('inv').createFile(pdf);
+    const file = makePrivate_(docFolder_('inv').createFile(pdf));
     sendDocEmail_('invoice', d, x, pdf);
     prevNos.push(invoiceNo);
     setCell_(sh, row, '_invoiceNo', prevNos.join('\n'), '@');
@@ -728,6 +1267,7 @@ function requestInvoice() {
     const waUrl = 'https://wa.me/' + waNumber_(d.phone) + '?text=' + encodeURIComponent(waText);
     setLink_(sh, row, '_wa', '💬 WhatsApp', waUrl);
     SpreadsheetApp.flush();
+    logAdmin_('Invoice issued ' + invoiceNo, d._ref, state + ' · paid ' + money_(verified) + ' · balance ' + money_(balance));
     showDone_('Invois dihantar', '✓ Invois ' + invoiceNo + ' dihantar', d.email,
       'Status: <b>' + state + '</b><br>Dibayar: <b>' + money_(verified) + '</b> · Baki: <b>' + money_(balance) + '</b>', file.getUrl(), '📄 Lihat invois', waUrl);
   } finally {
@@ -919,6 +1459,7 @@ function resendReceipt() {
   const verified = num_(d._verified), balance = Math.max(0, CONFIG.PRICE - verified);
   const pdf = docPdf_('receipt', d, { no: last.receipt, issued: last.date, history, verified, balance, received: last.amount, kind: last.kind });
   sendDocEmail_('receipt', d, { no: last.receipt, amount: last.amount, verified, balance, kind: last.kind }, pdf);
+  logAdmin_('Receipt re-sent ' + last.receipt, d._ref, '');
   SpreadsheetApp.getUi().alert('Resit ' + last.receipt + ' dihantar semula ke ' + d.email + ' (salinan ke ' + CONFIG.COPY_TO + ').');
 }
 
@@ -931,6 +1472,94 @@ function openWhatsApp() {
   const html = '<base target="_top"><div style="font-family:Arial;padding:10px;text-align:center"><p>WhatsApp <b>' + esc_(d.fullName) + '</b></p>' +
     '<a href="' + esc_(url) + '" target="_blank" style="display:inline-block;padding:12px 20px;background:#1F8F4E;color:#fff;border-radius:999px;text-decoration:none;font-weight:bold">💬 Buka WhatsApp</a></div>';
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(320).setHeight(150), 'WhatsApp');
+}
+
+
+/* =====================================================================
+ *  ADMIN UTILITIES (Sheet menu only; not reachable from the public web app)
+ * ===================================================================== */
+
+/** Summary of event registrations by edition and status. */
+function eventSummary() {
+  const sh = getEventSheet_();
+  const n = sh.getLastRow() - 1;
+  const rows = n > 0 ? sh.getRange(2, 1, n, EVENT_COLUMNS.length).getValues() : [];
+  const ci = k => eventCol_(k) - 1;
+  const groups = {};
+  rows.forEach(r => {
+    const key = r[ci('country')] + ' · ' + r[ci('editionLabel')] + ' (' + r[ci('editionId')] + ')';
+    const g = groups[key] = groups[key] || { total: 0, people: 0, byStatus: {} };
+    g.total++;
+    if (r[ci('status')] !== 'Cancelled') g.people += Number(r[ci('participants')]) || 0;
+    g.byStatus[r[ci('status')]] = (g.byStatus[r[ci('status')]] || 0) + 1;
+  });
+  const keys = Object.keys(groups).sort();
+  const html = '<div style="font-family:Arial;font-size:13px"><table style="border-collapse:collapse;width:100%">' +
+    '<tr style="text-align:left;color:#3A1240"><th style="padding:6px">Edisi</th><th>Rekod</th><th>Peserta*</th><th>Status</th></tr>' +
+    (keys.length ? keys.map(k => { const g = groups[k]; return '<tr style="border-top:1px solid #eee"><td style="padding:6px">' + esc_(k) + '</td><td>' + g.total + '</td><td>' + g.people + '</td><td>' +
+      Object.keys(g.byStatus).map(s => esc_(s) + ': ' + g.byStatus[s]).join('<br>') + '</td></tr>'; }).join('') : '<tr><td colspan="4" style="padding:6px">Tiada rekod lagi.</td></tr>') +
+    '</table><p style="color:#777">*Jumlah peserta tidak termasuk status Cancelled.</p></div>';
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(560).setHeight(420), "Ringkasan pendaftaran acara");
+}
+
+/** Opens the Event Registrations tab with a filter so admins can filter by country, edition or status. */
+function eventFilter() {
+  const sh = getEventSheet_();
+  SpreadsheetApp.getActive().setActiveSheet(sh);
+  if (!sh.getFilter() && sh.getLastRow() > 0) sh.getRange(1, 1, Math.max(2, sh.getLastRow()), EVENT_COLUMNS.length).createFilter();
+  SpreadsheetApp.getUi().alert('Gunakan ikon penapis pada tajuk lajur "Country", "Edition ID" atau "Status". Untuk eksport: File → Download → CSV.');
+}
+
+/**
+ * Creates the Event Registrations and ADMIN_LOG tabs and adds warning-only protection to
+ * system-managed columns, so editors are warned before overwriting them. (The script itself,
+ * running as the owner, can still write them.) Safe to run more than once.
+ */
+function setupAdminTabs() {
+  const ss = SpreadsheetApp.openById(sheetId_());
+  const reg = getSheet_(), ev = getEventSheet_();
+  logAdmin_('Setup admin tabs', '', '');
+  const log = ss.getSheetByName(CONFIG.ADMIN_LOG_SHEET);
+  const TAG = 'SA-protect: ';
+  [reg, ev, log].forEach(sh => sh && sh.getProtections(SpreadsheetApp.ProtectionType.RANGE)
+    .forEach(p => { if (String(p.getDescription()).indexOf(TAG) === 0) p.remove(); }));
+  const protectCol = (sh, col, label) => {
+    const p = sh.getRange(2, col, Math.max(1, sh.getMaxRows() - 1), 1).protect();
+    p.setDescription(TAG + label); p.setWarningOnly(true);
+  };
+  // Journey: system columns that only the script should write (Status stays editable for admins).
+  ['_ts', '_ref', '_verified', '_payments', '_receiptNo', '_receiptPdf', '_receiptSent', '_invoiceNo', '_invoicePdf', '_invoiceSent',
+    '_f_passport', '_f_photo', '_f_vaccine', '_f_receipt', '_folder'].forEach(k => protectCol(reg, colIndex_(k), CONFIG.SHEET_NAME + ' ' + k));
+  ['recordId', 'ref', 'submittedAt', 'programme', 'country', 'editionId', 'type', 'consent', 'consentVersion']
+    .forEach(k => protectCol(ev, eventCol_(k), CONFIG.EVENT_SHEET_NAME + ' ' + k));
+  if (log) { const p = log.protect(); p.setDescription(TAG + 'ADMIN_LOG'); p.setWarningOnly(true); }
+  SpreadsheetApp.getUi().alert('Siap. Tab "' + CONFIG.EVENT_SHEET_NAME + '" dan "' + CONFIG.ADMIN_LOG_SHEET + '" sedia, dan lajur sistem dilindungi (amaran).\n\n' + driveSharingReport_());
+}
+
+function auditDriveSharing() { SpreadsheetApp.getUi().alert(driveSharingReport_()); }
+
+/** Reports any participant-document folder (or recent file) that is shared by link or publicly. Changes nothing. */
+function driveSharingReport_() {
+  const issues = [];
+  const check = (item, label) => {
+    try {
+      const a = item.getSharingAccess();
+      if (a !== DriveApp.Access.PRIVATE) issues.push(label + ': ' + a);
+    } catch (e) { issues.push(label + ': tidak dapat disemak'); }
+  };
+  try {
+    const root = folder_();
+    check(root, 'Folder utama "' + root.getName() + '"');
+    Object.keys(DOC_FOLDERS).forEach(k => {
+      const f = docFolder_(k); check(f, 'Folder "' + f.getName() + '"');
+      const it = f.getFiles(); let i = 0;
+      while (it.hasNext() && i++ < 200) { const file = it.next(); check(file, 'Fail "' + file.getName() + '"'); }
+    });
+  } catch (e) { return 'Semakan Drive gagal: ' + (e && e.message); }
+  return issues.length
+    ? 'AMARAN perkongsian Drive (sepatutnya PRIVATE):\n- ' + issues.slice(0, 20).join('\n- ') + (issues.length > 20 ? '\n…dan ' + (issues.length - 20) + ' lagi' : '') +
+      '\nBuka item tersebut di Drive → Share → General access → Restricted.'
+    : 'Semakan Drive: semua folder dokumen peserta dan fail terkini adalah PRIVATE (tiada pautan awam).';
 }
 
 
