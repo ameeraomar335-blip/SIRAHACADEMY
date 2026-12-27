@@ -55,7 +55,7 @@ const CONFIG = {
   EVENT_SHEET_NAME: 'Event Registrations',  // logical table: EVENT_REGISTRATIONS
   EVENT_SEND_CONFIRMATION: true,            // acknowledgement email to the registrant
   EVENT_NOTIFY_ADMIN: true,                 // notification email to ADMIN_EMAILS
-  EVENT_WHATSAPP: '601155577037',           // contact shown in event emails (confirm, see README)
+  EVENT_WHATSAPP: '601149557037',           // official Sirah Academy WhatsApp (same as WHATSAPP)
   EVENT_CONSENT_VERSION: 'naf-consent-v1',
 
   // ---- Admin log ----

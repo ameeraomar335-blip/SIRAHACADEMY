@@ -265,7 +265,7 @@ await t('W13 successful registration (mock backend) shows the server reference a
   eq(post.body.action, 'register_event', 'action');
   eq(JSON.stringify(Object.keys(post.body.fields).sort()), JSON.stringify(['consent', 'country', 'editionId', 'email', 'fullName', 'participants', 'phone', 'website']), 'fields');
   ok(/^[0-9a-f-]{32,36}$/.test(post.body.meta.submissionId), 'submissionId');
-  ok(await p.$eval('#success-wa', a => a.href.startsWith('https://wa.me/601155577037')), 'WhatsApp follow-up');
+  ok(await p.$eval('#success-wa', a => a.href.startsWith('https://wa.me/601149557037')), 'WhatsApp follow-up');
   await shot(p, 'naf-success');
   await p.close();
 });

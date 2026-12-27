@@ -15,7 +15,7 @@ export const DEFAULT_OG = '/assets/images/branding/og-sirah-academy.jpg';
 export const NAV = [
   { href: '/programmes/', label: 'Programmes' },
   { href: '/journeys/', label: 'Journeys' },
-  { href: '/shop/', label: 'Shop' },
+  { href: '/shop/', label: 'Shop', soon: true },
   { href: '/about/', label: 'About' },
   { href: '/contact/', label: 'Contact' }
 ];

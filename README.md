@@ -75,7 +75,8 @@ Most content lives in [assets/js/data/programmes.js](assets/js/data/programmes.j
   - `mode: 'interest'` means the details are not final, and the form records interest only.
   - Leave `start` empty until both the date and the year are confirmed. Registration closes automatically at `start`.
   - **The same editions must be listed in `EVENT_EDITIONS` in `apps-script/Code.gs`**, because the backend validates them again. `tests/site.test.mjs` fails if the two lists differ.
-- **Contacts** (`CONTACTS`): WhatsApp numbers shown on pages and in the footer.
+- **Contacts** (`CONTACTS`): the official WhatsApp number shown on pages and in the footer.
+- **Coming soon:** the Shop is marked "Soon" in the navigation and footer (`soon: true` in `tools/site.config.mjs`). Use the `.soon-tag` class for anything else that is planned but not available yet.
 - **Products** (`PRODUCTS`): empty on purpose. Add products only when they are confirmed. The shop renders them with the existing `productCard` component.
 
 To test date-dependent content, add `?now=2027-01-16T12:00:00%2B08:00` to a page URL. This only affects what that page shows; the server always uses its own clock.
@@ -246,7 +247,7 @@ Next steps (not done):
 Confirm these before launch. The site shows them as "to be announced" or uses the defaults below.
 
 1. **Sembang Sirah Package A (RM250, 3 classes):** Session 1 has already taken place. Can new registrants still choose Package A, and at what price? The page currently asks them to check with Ameera before paying.
-2. **Contact numbers.** Ameera appears with two numbers: +60 11-5557 7037 for Sembang Sirah and +60 11-4955 7037 for Journey with Purpose. Which should be used for Nisa' Al-Fajr and general enquiries? The site uses +60 11-5557 7037 (`CONTACTS.general`, and `EVENT_WHATSAPP` in `Code.gs`).
+2. ~~Contact numbers~~ **Resolved:** one official WhatsApp number, +60 11-4955 7037 (Ameera), is used for every programme (`CONTACTS` in `programmes.js`, `WHATSAPP` and `EVENT_WHATSAPP` in `Code.gs`). The Sembang Sirah poster image still shows the old number +60 11-5557 7037; ask the designer for an updated poster.
 3. **Nisa' Al-Fajr Malaysia Editions 2 and 3** (13–14 February, 20–21 March at MyDC Wangsa Maju): which year? What time? These are interest-only until confirmed.
 4. **Nisa' Al-Fajr Egypt** (31 Dec & 1 Jan; 8 & 9 Jan; 5 & 6 Mar): years, venues and times.
 5. **Nisa' Al-Fajr Türkiye:** dates and venues.

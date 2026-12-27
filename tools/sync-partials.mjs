@@ -59,7 +59,8 @@ function header(p) {
     const exact = p.path === n.href;
     const section = !exact && p.path.startsWith(n.href);
     const attr = exact ? ' aria-current="page"' : section ? ' aria-current="true" class="is-section"' : '';
-    return `      <li><a href="${n.href}"${attr}>${n.label}</a></li>`;
+    const soon = n.soon ? ' <span class="soon-tag">Soon</span>' : '';
+    return `      <li><a href="${n.href}"${attr}>${n.label}${soon}</a></li>`;
   }).join('\n');
   return `<a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
@@ -93,7 +94,7 @@ function footer() {
           <li><a href="/programmes/nisa-al-fajr/">Nisa' Al-Fajr</a></li>
           <li><a href="/journeys/">Journeys</a></li>
           <li><a href="/journeys/journey-with-purpose/">Journey with Purpose</a></li>
-          <li><a href="/shop/">Shop</a></li>
+          <li><a href="/shop/">Shop <span class="soon-tag">Coming soon</span></a></li>
         </ul>
       </div>
       <div>
@@ -108,9 +109,8 @@ function footer() {
       <div>
         <h2>Enquiries</h2>
         <ul>
-          <li class="contact-item"><small>Sembang Sirah · ${esc(c.sembang.name)}</small><a href="https://wa.me/${c.sembang.wa}" target="_blank" rel="noopener">WhatsApp ${esc(c.sembang.display)}</a></li>
-          <li class="contact-item"><small>Journey with Purpose · ${esc(c.journey.name)}</small><a href="https://wa.me/${c.journey.wa}" target="_blank" rel="noopener">WhatsApp ${esc(c.journey.display)}</a></li>
-          <li class="contact-item"><small>Nisa' Al-Fajr &amp; general · ${esc(c.general.name)}</small><a href="https://wa.me/${c.general.wa}" target="_blank" rel="noopener">WhatsApp ${esc(c.general.display)}</a></li>
+          <li class="contact-item"><small>Official WhatsApp · ${esc(c.official.name)}</small><a href="https://wa.me/${c.official.wa}" target="_blank" rel="noopener">WhatsApp ${esc(c.official.display)}</a></li>
+          <li><small style="color:#BFA295">Sembang Sirah, Nisa' Al-Fajr, Journey with Purpose and general enquiries</small></li>
         </ul>
       </div>
     </div>

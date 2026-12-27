@@ -16,15 +16,9 @@
  *    they drift apart.
  */
 
-export const CONTACTS = {
-  // Sembang Sirah enquiries, as supplied on the Sembang Sirah poster and brief.
-  sembang: { name: 'Ameera', display: '+60 11-5557 7037', wa: '601155577037' },
-  // Journey with Purpose enquiries, unchanged from the existing travel page and backend.
-  journey: { name: 'Ameera', display: '+60 11-4955 7037', wa: '601149557037' },
-  // General / Nisa' Al-Fajr enquiries. NOT separately supplied: defaults to the
-  // Sembang Sirah number. Confirm (see README → Outstanding decisions).
-  general: { name: 'Ameera', display: '+60 11-5557 7037', wa: '601155577037' }
-};
+// One official Sirah Academy WhatsApp number for every programme (confirmed by the owner).
+const OFFICIAL = { name: 'Ameera', display: '+60 11-4955 7037', wa: '601149557037' };
+export const CONTACTS = { official: OFFICIAL, sembang: OFFICIAL, journey: OFFICIAL, general: OFFICIAL };
 
 export const SPEAKER = {
   name: 'Ustazah Nabihah Zakaria',
