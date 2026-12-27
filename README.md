@@ -246,7 +246,7 @@ Next steps (not done):
 
 Confirm these before launch. The site shows them as "to be announced" or uses the defaults below.
 
-1. **Sembang Sirah Package A (RM250, 3 classes):** Session 1 has already taken place. Can new registrants still choose Package A, and at what price? The page currently asks them to check with Ameera before paying.
+1. ~~Sembang Sirah Package A~~ **Resolved:** new registrations choose a 2-session bundle (Sessions 2 & 3, RM159) or a single class (RM89). The RM250 3-class package is retired for new sign-ups; existing holders keep it. The bundle hides itself when Session 2 starts (15 Jan 2027, 8 PM). **Update the Google Form's package options to match.** The poster image still shows RM250.
 2. ~~Contact numbers~~ **Resolved:** one official WhatsApp number, +60 11-4955 7037 (Ameera), is used for every programme (`CONTACTS` in `programmes.js`, `WHATSAPP` and `EVENT_WHATSAPP` in `Code.gs`). The Sembang Sirah poster image still shows the old number +60 11-5557 7037; ask the designer for an updated poster.
 3. **Nisa' Al-Fajr Malaysia Editions 2 and 3** (13–14 February, 20–21 March at MyDC Wangsa Maju): which year? What time? These are interest-only until confirmed.
 4. **Nisa' Al-Fajr Egypt** (31 Dec & 1 Jan; 8 & 9 Jan; 5 & 6 Mar): years, venues and times.

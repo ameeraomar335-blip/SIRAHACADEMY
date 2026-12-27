@@ -155,7 +155,13 @@ await t('W6 Sembang Sirah: session statuses, exact prices, Google Form opens in 
   ok(/Completed/i.test(sessions[0]) && /Reclaim Your Heart/i.test(sessions[0]), 'S1 completed: ' + sessions[0]);
   ok(/Upcoming/i.test(sessions[1]) && /Upcoming/i.test(sessions[2]), 'S2/S3 upcoming');
   const body = await p.evaluate(() => document.body.innerText);
-  ok(body.includes('RM250') && body.includes('RM89'), 'prices');
+  ok(body.includes('RM159') && body.includes('RM89'), 'prices');
+  ok(!/RM250/.test(await text(p, '#packages')), 'retired 3-class package not offered');
+  const later = await open('/programmes/sembang-sirah/?now=' + encodeURIComponent('2027-01-16T12:00:00+08:00'));
+  const pk = await text(later, '#packages');
+  ok(!pk.includes('RM159') && pk.includes('RM89'), 'bundle hidden after Session 2 starts');
+  ok(/One session left: Live Your Ramadan/.test(pk), 'notice updated for last session');
+  await later.close();
   ok(body.includes('A JOURNEY BACK TO ALLAH') || /a journey back to allah/i.test(body), 'title');
   const regs = await p.$$eval('a[href="https://forms.gle/XuXbqG1nJVrQUdcG6"]', as => as.map(a => [a.target, a.rel, a.textContent]));
   ok(regs.length >= 1 && regs.every(([tg, rel]) => tg === '_blank' && /noopener/.test(rel)), 'form links ' + JSON.stringify(regs));

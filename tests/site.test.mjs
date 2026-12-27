@@ -138,7 +138,7 @@ test('S10 no secrets or private keys in tracked text files', () => {
 
 test('S11 business facts on the Sembang Sirah page are exact', () => {
   const html = read(join(ROOT, 'programmes/sembang-sirah/index.html'));
-  for (const s of ['RM250', 'RM89', 'https://forms.gle/XuXbqG1nJVrQUdcG6', 'Komunal Cafe', '8.00 PM', '10.00 PM', 'Ustazah Nabihah Zakaria', 'wa.me/601149557037'])
+  for (const s of ['RM159', 'RM89', 'https://forms.gle/XuXbqG1nJVrQUdcG6', 'Komunal Cafe', '8.00 PM', '10.00 PM', 'Ustazah Nabihah Zakaria', 'wa.me/601149557037'])
     assert.ok(html.includes(s), s);
   assert.match(html, /href="https:\/\/forms\.gle\/XuXbqG1nJVrQUdcG6"[^>]*target="_blank"[^>]*rel="noopener/);
 });

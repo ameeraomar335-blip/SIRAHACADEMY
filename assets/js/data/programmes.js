@@ -87,9 +87,12 @@ export const SEMBANG = {
   timeText: '8.00 PM – 10.00 PM',
   capacity: 30,
   registerUrl: 'https://forms.gle/XuXbqG1nJVrQUdcG6',
+  // Pricing after Session 1 (approved by the owner, 27 Dec 2026). The original
+  // Package A (RM250 for 3 classes) is retired for new registrations; existing
+  // Package A holders keep it. The bundle is hidden automatically once Session 2 starts.
   packages: [
-    { id: 'A', label: 'Package A', amount: 'RM250', per: 'For 3 classes' },
-    { id: 'B', label: 'Package B', amount: 'RM89', per: 'Per class' }
+    { id: 'BUNDLE-2', label: '2-session bundle', amount: 'RM159', per: 'Sessions 2 & 3', until: '2027-01-15T20:00:00+08:00' },
+    { id: 'SINGLE', label: 'Single class', amount: 'RM89', per: 'Per class' }
   ],
   sessions: [
     { id: 'SS-1', no: 1, dateText: '4 December 2026', weekday: 'Friday', title: 'Reclaim Your Heart', theme: 'Before You Return',
