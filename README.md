@@ -54,7 +54,7 @@ All links and asset paths are root-relative (`/assets/...`), so pages work at an
 
 ### Shared header, footer and `<head>`
 
-**Logo:** the original file is `assets/images/branding/originals/sirah-academy-logo.png`. The header uses the emblem (`sirah-academy-mark.webp`) next to the name; the footer shows the full logo (`sirah-academy-logo.webp`) on a cream card. Browser icons are `favicon-32.png`, `icon-192.png` and `apple-touch-icon.png` at the root. The default share image `og-sirah-academy.jpg` uses the same logo.
+**Logo:** the original green-and-gold file is `assets/images/branding/originals/sirah-academy-logo.png`. On the website it is recoloured to the site palette (green → burgundy `#7B1832`, gold → `#A9823F`). The header uses the emblem (`sirah-academy-mark.webp`) next to the name; the footer shows the full logo (`sirah-academy-logo.webp`) on a cream card. Browser icons are `favicon-32.png`, `icon-192.png` and `apple-touch-icon.png` at the root. The default share image `og-sirah-academy.jpg` uses the same logo.
 
 Pages contain marker comments such as `<!-- @header:start -->` … `<!-- @header:end -->`. The content between the markers is generated from [tools/site.config.mjs](tools/site.config.mjs) (navigation, page titles, descriptions, Open Graph images) by:
 
