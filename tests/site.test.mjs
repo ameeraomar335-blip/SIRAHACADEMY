@@ -4,11 +4,12 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { loadBackend } from './lib/gas-mock.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const SKIP_DIRS = new Set(['.git', 'node_modules', 'tests', 'tools']);
+const SKIP_DIRS = new Set(['.git', 'node_modules', 'tests', 'tools', 'dist']);
 const walk = dir => readdirSync(dir).flatMap(n => {
   const p = join(dir, n);
   if (statSync(p).isDirectory()) return SKIP_DIRS.has(n) ? [] : walk(p);
@@ -145,4 +146,19 @@ test('S11 business facts on the Sembang Sirah page are exact', () => {
   for (const s of ['RM159', 'RM89', 'https://forms.gle/XuXbqG1nJVrQUdcG6', 'Komunal Cafe', '8.00 PM', '10.00 PM', 'Ustazah Nabihah Zakaria', 'wa.me/601149557037'])
     assert.ok(html.includes(s), s);
   assert.match(html, /href="https:\/\/forms\.gle\/XuXbqG1nJVrQUdcG6"[^>]*target="_blank"[^>]*rel="noopener/);
+});
+
+test('S12 the build publishes the website only: no backend code, tests, tools, docs or original artwork', () => {
+  const out = join(tmpdir(), 'sirah-academy-build-check');
+  execFileSync(process.execPath, [join(ROOT, 'tools', 'build.mjs'), out], { stdio: 'ignore' });
+  const built = (function list(d) { return readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? list(p) : [relative(out, p).split(sep).join('/')]; }); })(out);
+  for (const page of ['index.html', '404.html', '_headers', 'programmes/nisa-al-fajr/index.html', 'journeys/journey-with-purpose/index.html', 'assets/js/site.js', 'assets/images/programmes/covers/nisa-al-fajr.svg'])
+    assert.ok(built.includes(page), 'published: ' + page);
+  const leaked = built.filter(f => /^(apps-script|tests|tools|docs)\//.test(f) || /\/originals\//.test(f) || /\.(gs|mjs|md)$/.test(f) || f.split('/').some(p => p.startsWith('.')));
+  assert.deepEqual(leaked, []);
+  // every published HTML page's root-relative assets exist in the build
+  const missing = built.filter(f => f.endsWith('.html')).flatMap(f => [...readFileSync(join(out, f), 'utf8').matchAll(/(?:src|href)="(\/[^"#?]*)"/g)]
+    .map(m => decodeURIComponent(m[1])).filter(u => !u.startsWith('//'))
+    .filter(u => { const p = join(out, u); return !(existsSync(p) && (statSync(p).isFile() || existsSync(join(p, 'index.html')))); }).map(u => f + ' -> ' + u));
+  assert.deepEqual(missing, []);
 });

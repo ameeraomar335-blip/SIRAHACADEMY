@@ -197,7 +197,7 @@ The script serves the repository with a local server that behaves like Cloudflar
 ## Deploying to Cloudflare Pages
 
 The site is ready for Cloudflare Pages as a static site:
-- no build step
+- a one-line build, `node tools/build.mjs`, with no dependencies, that copies only the public website into `dist/` (backend code, tests, tools, docs and original artwork are never published)
 - no `package.json` at the root
 - no `functions/` folder
 - a top-level `404.html`
@@ -206,7 +206,7 @@ The site is ready for Cloudflare Pages as a static site:
 
 1. Cloudflare dashboard → Workers & Pages → Create → Pages → **Connect to Git**, and choose the `SIRAHACADEMY` repository.
 2. **Production branch:** `main`.
-3. **Framework preset:** none. **Build command:** leave empty. **Build output directory:** the repository root. Cloudflare's docs don't say how to enter the root, so check the dashboard field's hint; it is usually `/` or left empty.
+3. **Framework preset:** None. **Build command:** `node tools/build.mjs`. **Build output directory:** `dist`.
 4. Save and deploy. The site appears at `https://<project>.pages.dev`.
 5. **Preview deployments:** every other branch, such as `feature/sirah-academy-platform`, gets its own preview URL (`https://<branch>.<project>.pages.dev`). Settings → Builds → Branch control lets you choose all branches, none, or a custom list.
 6. **Test on the `pages.dev` URL first:**
@@ -233,7 +233,7 @@ The site is ready for Cloudflare Pages as a static site:
 - The CDN terms allow Cloudflare to limit sites that mainly serve video or large files. This site does neither.
 - Re-check the current terms before relying on the free plan for business-critical use.
 
-**Vercel note.** When this branch is merged into `main`, a Vercel project connected to `main` will deploy the new homepage at its root. The Journey page will then live at `/journeys/journey-with-purpose/`. Old links such as `/#register` are forwarded to the Journey page by `assets/js/pages/home.js`. Pushing the feature branch may also create a Vercel preview deployment.
+**Vercel note.** `vercel.json` makes Vercel use the same build (`node tools/build.mjs` → `dist`), so it publishes only the website too. When this branch is merged into `main`, a Vercel project connected to `main` will deploy the new homepage at its root. The Journey page will then live at `/journeys/journey-with-purpose/`. Old links such as `/#register` are forwarded to the Journey page by `assets/js/pages/home.js`. Pushing the feature branch may also create a Vercel preview deployment.
 
 ## Security
 

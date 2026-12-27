@@ -132,7 +132,10 @@ function replaceBlock(html, name, content, file) {
 let stale = 0;
 for (const p of PAGES) {
   const path = join(ROOT, p.file);
-  const before = readFileSync(path, 'utf8');
+  // Compare with LF line endings: Git on Windows may check files out with CRLF. Writes keep the file's own style.
+  const raw = readFileSync(path, 'utf8');
+  const crlf = raw.includes('\r\n');
+  const before = raw.replace(/\r\n/g, '\n');
   let html = replaceBlock(before, 'head', head(p), p.file);
   html = replaceBlock(html, 'header', header(p), p.file);
   html = replaceBlock(html, 'footer', footer(p), p.file);
@@ -143,7 +146,7 @@ for (const p of PAGES) {
   if (html !== before) {
     stale++;
     if (check) console.error('out of date: ' + p.file);
-    else { writeFileSync(path, html); console.log('updated ' + p.file); }
+    else { writeFileSync(path, crlf ? html.replace(/\n/g, '\r\n') : html); console.log('updated ' + p.file); }
   }
 }
 if (check && stale) { console.error(`${stale} file(s) need: node tools/sync-partials.mjs`); process.exit(1); }

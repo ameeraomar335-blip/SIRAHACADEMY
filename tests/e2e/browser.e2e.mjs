@@ -12,9 +12,14 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
-const ROOT = fileURLToPath(new URL('../..', import.meta.url));
+// Test exactly what the host publishes: build the public site into a temporary folder and serve that.
+const REPO = fileURLToPath(new URL('../..', import.meta.url));
+const ROOT = join(tmpdir(), 'sirah-academy-e2e-site');
+execFileSync(process.execPath, [join(REPO, 'tools', 'build.mjs'), ROOT], { stdio: 'ignore' });
 const require = createRequire(join(process.cwd(), 'noop.js'));
 const puppeteer = require('puppeteer-core');
 
