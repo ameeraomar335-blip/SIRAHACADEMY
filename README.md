@@ -274,7 +274,7 @@ Confirm these before launch. The site shows them as "to be announced" or uses th
 6. ~~Nisa' Al-Fajr fees~~ **Resolved:** the programme is free, for Muslimah "young and young at heart" (Campus Edition). One registration covers every country and venue; it starts this Rejab. The site, the confirmation email and the programme card say so.
 7. **Capacity for Nisa' Al-Fajr editions:** none is shown.
 8. **Quran verses (Al-Isra 17:78–79).** The Arabic and English were transcribed from the poster. Please proofread them against a muṣḥaf.
-9. **Production domain** for canonical and share links. The site assumes `https://sirahacademy.com`.
+9. ~~Production domain~~ **Resolved:** `sirahacademy.com` (registered at Exabytes). The site already uses it for canonical and share links; it still needs to be connected to the host (see "Deploying to Cloudflare Pages").
 10. **Social media links.** Only the handle @nabihahzakaria11 is shown; please supply the exact profile URLs.
 11. **Merchandise:** products, sizes, prices, stock and fulfilment, for when the shop launches.
 

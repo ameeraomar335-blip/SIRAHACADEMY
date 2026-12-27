@@ -32,7 +32,7 @@ const CONFIG = {
   REPLY_TO: 'sereneglobalsolution@gmail.com',   // balasan peserta pergi ke sini
   SEND_CONFIRMATION: true,   // hantar e-mel pengesahan kepada peserta
   WHATSAPP: '601149557037',
-  SITE_URL: 'https://sirahacademy-journeywithpurpose.vercel.app',
+  SITE_URL: 'https://sirahacademy-journeywithpurpose.vercel.app/journeys/journey-with-purpose/', // change to https://sirahacademy.com/journeys/journey-with-purpose/ once the domain is connected
   BALANCE_DUE: '10 January 2027',
   BANK: 'Maybank · SERENE GLOBAL SOLUTIONS · 5127 8125 4559',
   MAX_FILE_MB: 10,
