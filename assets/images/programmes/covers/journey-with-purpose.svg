@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800" width="640" height="800" role="img" aria-label="An illustrated route from the Pyramids of Egypt to the Prophet's Mosque in Madinah and the Kaaba in Makkah">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F7E3C6"/><stop offset=".5" stop-color="#F3CFA6"/><stop offset="1" stop-color="#E9B887"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#FFF4D6"/><stop offset=".5" stop-color="#FFE2A4" stop-opacity=".7"/><stop offset="1" stop-color="#FFE2A4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D9A56E"/><stop offset="1" stop-color="#B97D4A"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .route{stroke-dasharray:10 14;animation:march 2.4s linear infinite}
+    .pin{transform-box:fill-box;transform-origin:50% 100%;animation:bob 3.2s ease-in-out infinite}
+    .pin.b{animation-delay:-1s}.pin.c{animation-delay:-2s}
+    .sun{transform-box:fill-box;transform-origin:50% 50%;animation:pulse 8s ease-in-out infinite}
+    .bird{animation:fly 14s linear infinite}
+    @keyframes march{to{stroke-dashoffset:-48}}
+    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+    @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+    @keyframes fly{from{transform:translateX(-80px)}to{transform:translateX(720px)}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  </style>
+  <rect width="640" height="800" fill="url(#sky)"/>
+  <circle class="sun" cx="470" cy="150" r="150" fill="url(#sun)"/>
+  <circle cx="470" cy="150" r="44" fill="#FFF0C9"/>
+  <g class="bird" fill="none" stroke="#7B1832" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round">
+    <path d="M40 120q8-8 16 0q8-8 16 0"/><path d="M80 96q6-6 12 0q6-6 12 0"/>
+  </g>
+  <!-- dunes -->
+  <path d="M0 540C120 535 230 520 330 495S500 465 640 470V800H0z" fill="#EBC291"/>
+  <path d="M0 560c120-50 230-40 340 0s200 30 300-10v250H0z" fill="#E2B37E"/>
+  <path d="M0 640c140-40 260-30 360 10s190 20 280-10v160H0z" fill="url(#sand)"/>
+  <!-- Makkah: Kaaba (top) -->
+  <g transform="translate(470 338)">
+    <path d="M-60 40l60-24 60 24v70l-60 22-60-22z" fill="#1C1418"/>
+    <path d="M-60 40l60 24 60-24" fill="none" stroke="#2C2228" stroke-width="2"/>
+    <path d="M0 64v68" stroke="#2C2228" stroke-width="2"/>
+    <path d="M-60 58l60 24 60-24" fill="none" stroke="#C9A05A" stroke-width="7"/>
+    <ellipse cx="0" cy="126" rx="92" ry="12" fill="#F7EBD8" opacity=".9"/>
+  </g>
+  <!-- Madinah: green dome + minaret (middle) -->
+  <g transform="translate(170 450)">
+    <path d="M-70 90V40h140v50z" fill="#F4E5CC"/>
+    <path d="M-36 40c0-34 16-54 36-62 20 8 36 28 36 62z" fill="#4E7A55"/>
+    <path d="M-2-22v-16h4v16z" fill="#C9A05A"/><circle cx="0" cy="-42" r="5" fill="#C9A05A"/>
+    <path d="M84 90V-30l8-18 8 18v120z" fill="#F4E5CC"/><path d="M80-6h24M80 30h24" stroke="#C9A05A" stroke-width="4"/>
+    <path d="M-60 60h20v30h-20zM40 60h20v30H40z" fill="#C9A05A" opacity=".5"/>
+  </g>
+  <!-- Egypt: pyramids + Nile (bottom) -->
+  <g transform="translate(400 640)">
+    <path d="M-70 80L20-40l90 120z" fill="#C8894E"/><path d="M20-40l90 120H20z" fill="#A86D3A"/>
+    <path d="M-150 80l60-80 60 80z" fill="#D19A5F"/><path d="M-90 0l60 80h-60z" fill="#B27A45"/>
+  </g>
+  <path d="M0 760c120-30 220-10 330-24s200-30 310-20v84H0z" fill="#6FA3B5" opacity=".85"/>
+  <path d="M60 772c80-12 160-8 230-14M360 760c80-8 160-14 240-8" stroke="#E8F3F5" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- route -->
+  <path class="route" d="M330 700C220 680 120 640 150 590s110-40 120-90-40-60 20-90 140-10 180-58" fill="none" stroke="#7B1832" stroke-width="5" stroke-linecap="round"/>
+  <!-- pins -->
+  <g class="pin"><path d="M330 690c-14-18-22-30-22-42a22 22 0 0 1 44 0c0 12-8 24-22 42z" fill="#7B1832"/><circle cx="330" cy="648" r="8" fill="#FBF3E4"/></g>
+  <g class="pin b"><path d="M270 498c-14-18-22-30-22-42a22 22 0 0 1 44 0c0 12-8 24-22 42z" fill="#7B1832"/><circle cx="270" cy="456" r="8" fill="#FBF3E4"/></g>
+  <g class="pin c"><path d="M470 360c-14-18-22-30-22-42a22 22 0 0 1 44 0c0 12-8 24-22 42z" fill="#C9A05A"/><circle cx="470" cy="318" r="8" fill="#FBF3E4"/></g>
+</svg>

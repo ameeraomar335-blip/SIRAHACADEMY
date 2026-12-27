@@ -139,7 +139,7 @@ p{margin:0 0 1em}
 .hero .display{margin:0 0 22px}
 .hero .lead{margin-bottom:30px}
 .hero .pillars{margin-top:34px;font-family:var(--caps);font-size:.72rem;letter-spacing:.34em;color:var(--gold);display:flex;flex-wrap:wrap;gap:.4em 1.1em}
-.hero .pillars span+span::before{content:"·";margin-right:1.1em;color:var(--gold-soft)}
+.hero .pillars span:not(:last-child)::after{content:"·";margin-left:1.1em;color:var(--gold-soft)}
 .arches{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,1.6vw,18px);align-items:end}
 .arch{margin:0;position:relative;border-radius:999px 999px 16px 16px;overflow:hidden;background:var(--rose);border:1px solid var(--gold-soft);box-shadow:var(--shadow);aspect-ratio:3/5.2}
 .arch:nth-child(2){aspect-ratio:3/6.2}
@@ -535,4 +535,56 @@ p{margin:0 0 1em}
 
 @media (prefers-reduced-motion:reduce){.hero-art .arch,.path-result{animation:none}.choice:hover,.next-up:hover{transform:none}}
 .hero-v2 .wordmark .with{display:block;margin-top:8px;font-family:var(--sans);font-size:.82rem;font-weight:500;letter-spacing:.04em;text-transform:none;color:var(--muted)}
-@media (max-width:520px){.hero .pillars{letter-spacing:.22em;gap:.4em .7em}.hero .pillars span+span::before{margin-right:.7em}}
+@media (max-width:520px){.hero .pillars{letter-spacing:.22em;gap:.4em .7em}.hero .pillars span:not(:last-child)::after{margin-left:.7em}}
+
+/* ---------- motion v3 ---------- */
+/* staggered reveal: --d is set per sibling by site.js */
+.reveal.pending{transition-delay:var(--d,0ms)}
+/* header: shadow after scrolling + gold reading-progress bar */
+.site-header{transition:box-shadow .3s,background .3s}
+.site-header.scrolled{box-shadow:0 10px 30px -22px rgba(78,13,31,.45);background:rgba(251,246,239,.96)}
+.scroll-progress{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,var(--gold-soft),var(--gold),var(--burgundy));transform-origin:0 50%;transform:scaleX(0);pointer-events:none}
+/* hero entrance */
+@keyframes enter{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes enterArt{from{opacity:0;transform:translateY(30px) scale(.97)}to{opacity:1;transform:none}}
+.hero-v2 .hero-copy > *{animation:enter .9s var(--ease) both}
+.hero-v2 .hero-copy > :nth-child(2){animation-delay:.08s}
+.hero-v2 .hero-copy > :nth-child(3){animation-delay:.18s}
+.hero-v2 .hero-copy > :nth-child(4){animation-delay:.28s}
+.hero-v2 .hero-copy > :nth-child(5){animation-delay:.38s}
+.hero-v2 .hero-copy > :nth-child(6){animation-delay:.48s}
+.hero-v2 .hero-art{animation:enterArt 1.2s .2s var(--ease) both}
+/* arches lean towards the pointer (variables set by site.js) */
+.hero-art .arches{transform:perspective(900px) rotateY(calc(var(--mx,0) * 6deg)) rotateX(calc(var(--my,0) * -5deg)) translate3d(calc(var(--mx,0) * 10px),calc(var(--my,0) * 8px),0);transition:transform .6s var(--ease)}
+.hero-art .next-up{transform:translate3d(calc(var(--mx,0) * -14px),calc(var(--my,0) * -10px),0);transition:transform .6s var(--ease)}
+.hero-art .arch img{transition:transform 1.4s var(--ease)}
+.hero-art .arch:hover img{transform:scale(1.06)}
+/* cards: deeper lift, cover zoom and a soft light sweep */
+.p-card .media{position:relative;overflow:hidden}
+.p-card .media::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,246,230,.35) 50%,transparent 65%);transform:translateX(-120%);transition:transform 1.1s var(--ease);pointer-events:none}
+.p-card:hover .media::after{transform:translateX(120%)}
+.p-card:hover .media img{transform:scale(1.07)}
+.p-card:hover{transform:translateY(-8px)}
+/* primary buttons: shine on hover, arrow nudges */
+.btn{position:relative;overflow:hidden;isolation:isolate}
+.btn::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);transform:translateX(-130%);transition:transform .8s var(--ease)}
+.btn:hover::after{transform:translateX(130%)}
+/* recommended ribbon gently pulses once it appears */
+@keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(169,130,63,.55)}100%{box-shadow:0 0 0 14px rgba(169,130,63,0)}}
+.p-card.is-recommended .for-you{animation:pulseRing 2.4s ease-out 3}
+/* route: steps connect with a drawn gold line */
+.route{position:relative}
+.route > li{position:relative}
+.route > li:not(:last-child)::after{content:"";position:absolute;top:38px;right:-19px;width:20px;height:2px;background:var(--gold);transform-origin:left;transform:scaleX(0);transition:transform .8s .5s var(--ease)}
+.route > li.in::after,.route > li:not(.pending)::after{transform:none}
+@media (max-width:860px){.route > li:not(:last-child)::after{top:auto;bottom:-19px;right:auto;left:38px;width:2px;height:20px;transform-origin:top;transform:scaleY(0)}.route > li.in::after,.route > li:not(.pending)::after{transform:none}}
+/* countdown number glow */
+@keyframes glowNum{0%,100%{text-shadow:0 0 0 rgba(211,183,127,0)}50%{text-shadow:0 0 22px rgba(211,183,127,.6)}}
+.countdown .num{animation:glowNum 4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){
+  .hero-v2 .hero-copy > *,.hero-v2 .hero-art,.p-card.is-recommended .for-you,.countdown .num{animation:none}
+  .hero-art .arches,.hero-art .next-up{transform:none}
+  .btn::after,.p-card .media::after{display:none}
+  .p-card:hover,.p-card:hover .media img,.hero-art .arch:hover img{transform:none}
+  .route > li::after{transform:none}
+}

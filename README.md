@@ -84,6 +84,11 @@ Most content lives in [assets/js/data/programmes.js](assets/js/data/programmes.j
 - **Journey with Purpose facts** (`JOURNEY`): `price`, `deposit`, `balanceDue`, `seats` and the three-step `route` (Cairo, Madinah, Makkah) feed the home page explainer and the Journeys page.
 - **Ramadan countdown** (`RAMADAN`): the expected start date. It depends on moon sighting, and the page says so. Update it once the date is announced.
 
+### Programme covers and motion
+
+- **Covers:** each programme card (and the home page arches) uses an illustrated, gently animated SVG in `assets/images/programmes/covers/`. They contain no faces or event details, so they never go out of date. The official posters stay on each programme's own page. To use a photo instead, change `image` and `imageAlt` in `programmes.js`.
+- **Motion** (`assets/js/site.js` and the "motion v3" block in `site.css`): hero entrance, staggered fade-up on scroll, header shadow and gold reading-progress bar, arches that lean towards the mouse, card and button shine, route connectors, and a count-up on the Ramadan countdown. Everything is switched off for visitors whose device asks for reduced motion.
+
 ### Personalisation
 
 The home page asks "What are you looking for?" (`PATH_OPTIONS`) and recommends a programme. The answer is remembered **on that device only**, in `localStorage` under `sa-pref`, as `{ seeking, country }` and nothing else. It is never sent anywhere. With it:

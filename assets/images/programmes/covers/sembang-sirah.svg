@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800" width="640" height="800" role="img" aria-label="An evening sirah circle: lanterns, an arched window with a crescent moon, an open book and a warm cup of tea">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E0A19"/><stop offset=".55" stop-color="#6E1530"/><stop offset="1" stop-color="#9C3A3A"/>
+    </linearGradient>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2B1240"/><stop offset=".6" stop-color="#7A2E4F"/><stop offset="1" stop-color="#E9A25C"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#FFD98A" stop-opacity=".9"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="table" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5A1A22"/><stop offset="1" stop-color="#2E0A12"/>
+    </linearGradient>
+    <pattern id="star8" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M40 10l8 22 22 8-22 8-8 22-8-22-22-8 22-8z" fill="none" stroke="#D3B77F" stroke-opacity=".10" stroke-width="1.2"/>
+    </pattern>
+  </defs>
+  <style>
+    .sway{transform-box:fill-box;transform-origin:50% 0;animation:sway 6s ease-in-out infinite}
+    .sway.b{animation-duration:7.5s;animation-delay:-2s}
+    .sway.c{animation-duration:6.8s;animation-delay:-4s}
+    .flame{animation:flicker 2.4s ease-in-out infinite}
+    .steam path{stroke-dasharray:60 200;animation:steam 4s linear infinite}
+    .steam path:nth-child(2){animation-delay:-1.3s}.steam path:nth-child(3){animation-delay:-2.6s}
+    .twinkle{animation:tw 3.5s ease-in-out infinite}.twinkle.b{animation-delay:-1.7s}
+    @keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+    @keyframes flicker{0%,100%{opacity:.85}45%{opacity:1}60%{opacity:.7}}
+    @keyframes steam{from{stroke-dashoffset:260;opacity:0}20%{opacity:.7}to{stroke-dashoffset:0;opacity:0}}
+    @keyframes tw{0%,100%{opacity:.3}50%{opacity:1}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  </style>
+  <rect width="640" height="800" fill="url(#wall)"/>
+  <rect width="640" height="800" fill="url(#star8)"/>
+  <!-- arched window -->
+  <path d="M190 560V300a130 130 0 0 1 260 0v260z" fill="url(#dusk)"/>
+  <path d="M190 560V300a130 130 0 0 1 260 0v260" fill="none" stroke="#D3B77F" stroke-width="6"/>
+  <path d="M206 560V302a114 114 0 0 1 228 0v258" fill="none" stroke="#D3B77F" stroke-opacity=".45" stroke-width="2"/>
+  <path d="M352 236a40 40 0 1 0 22 70 48 48 0 1 1-22-70z" fill="#F6E3B4"/>
+  <circle class="twinkle" cx="262" cy="262" r="2.6" fill="#FFF3D6"/>
+  <circle class="twinkle b" cx="300" cy="330" r="2" fill="#FFF3D6"/>
+  <circle class="twinkle" cx="240" cy="380" r="1.8" fill="#FFF3D6"/>
+  <circle class="twinkle b" cx="408" cy="372" r="2.2" fill="#FFF3D6"/>
+  <!-- distant city -->
+  <path d="M190 560v-60h30v-20h18v20h26v-44a18 18 0 0 1 36 0v44h22v-70h8v70h30v-30h40v30h20v60z" fill="#3B0F24" opacity=".85"/>
+  <!-- lanterns -->
+  <g class="sway"><line x1="110" y1="0" x2="110" y2="150" stroke="#C9A05A" stroke-width="2"/>
+    <circle cx="110" cy="200" r="70" fill="url(#glow)" class="flame"/>
+    <path d="M92 150h36l10 22v50l-10 18H92l-10-18v-50z" fill="#C9A05A"/><path d="M96 172h28v54H96z" fill="#FFD27A" class="flame"/><path d="M100 240h20l-10 16z" fill="#C9A05A"/></g>
+  <g class="sway b"><line x1="530" y1="0" x2="530" y2="110" stroke="#C9A05A" stroke-width="2"/>
+    <circle cx="530" cy="160" r="64" fill="url(#glow)" class="flame"/>
+    <path d="M514 110h32l9 20v46l-9 16h-32l-9-16v-46z" fill="#C9A05A"/><path d="M518 130h24v50h-24z" fill="#FFD27A" class="flame"/><path d="M521 192h18l-9 14z" fill="#C9A05A"/></g>
+  <g class="sway c"><line x1="580" y1="0" x2="580" y2="230" stroke="#C9A05A" stroke-width="2"/>
+    <circle cx="580" cy="268" r="44" fill="url(#glow)" class="flame"/>
+    <path d="M569 230h22l6 14v32l-6 12h-22l-6-12v-32z" fill="#C9A05A"/><path d="M572 244h16v34h-16z" fill="#FFD27A" class="flame"/></g>
+  <!-- table -->
+  <path d="M0 610h640v190H0z" fill="url(#table)"/>
+  <path d="M0 610h640" stroke="#D3B77F" stroke-opacity=".5" stroke-width="3"/>
+  <!-- open book -->
+  <g transform="translate(320 650)">
+    <ellipse cx="0" cy="92" rx="210" ry="18" fill="#000" opacity=".28"/>
+    <path d="M0 10C-60-12-140-14-200 4v86c60-16 140-14 200 8z" fill="#FBF3E4"/>
+    <path d="M0 10C60-12 140-14 200 4v86c-60-16-140-14-200 8z" fill="#F3E6CF"/>
+    <path d="M0 10v88" stroke="#C9A05A" stroke-width="3"/>
+    <g fill="none" stroke="#C9A05A" stroke-opacity=".7" stroke-width="2.4" stroke-linecap="round">
+      <path d="M-170 24c40-8 90-8 140 0M-170 44c40-8 90-8 140 0M-170 64c40-8 90-8 120 0"/>
+      <path d="M30 24c50-8 100-8 140 0M30 44c50-8 100-8 140 0M50 64c40-8 80-8 120 0"/>
+    </g>
+  </g>
+  <!-- tea glass -->
+  <g transform="translate(540 640)">
+    <path d="M-26 0h52l-8 74h-36z" fill="#FFE4B0" fill-opacity=".25" stroke="#F3DEB1" stroke-width="3"/>
+    <path d="M-22 24h44l-5 48h-34z" fill="#B5502E"/>
+    <ellipse cx="0" cy="80" rx="40" ry="8" fill="#C9A05A"/>
+    <g class="steam" fill="none" stroke="#FFF3D6" stroke-width="3" stroke-linecap="round" opacity=".7">
+      <path d="M-10-8c-14-20 14-30 0-52s14-30 0-50"/><path d="M4-8c-14-20 14-30 0-52s14-30 0-50"/><path d="M16-8c-14-20 14-30 0-52"/>
+    </g>
+  </g>
+</svg>

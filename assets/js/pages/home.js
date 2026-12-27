@@ -3,7 +3,7 @@ import { PROGRAMMES, JOURNEY, RAMADAN, PATH_OPTIONS, NAF_COUNTRIES } from '../da
 import { programmeCard, eventRow } from '../components/cards.js';
 import { upcomingEvents, nextFor, ramadanCountdown } from '../lib/schedule.js';
 import { getPref, setPref, clearPref, getName } from '../lib/prefs.js';
-import { observeReveals } from '../site.js';
+import { observeReveals, countUp } from '../site.js';
 
 /* Links shared before the move (e.g. …vercel.app/#register) pointed at sections of the
    old single-page travel site. Forward those anchors to the Journey page. */
@@ -97,6 +97,7 @@ const days = ramadanCountdown(t);
 if (days !== null) {
   const c = $('#ramadan-countdown');
   c.innerHTML = `<span class="num">${days}</span><span><b>${days === 1 ? 'day' : 'days'} until Ramadan ${esc(RAMADAN.year)}</b><br><small>Expected ${esc(RAMADAN.label)}, subject to moon sighting. Every programme below helps you prepare.</small></span>`;
+  countUp($('.num', c), days);
   c.hidden = false;
 }
 $('#upcoming-events').innerHTML = events.length

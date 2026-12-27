@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800" width="640" height="800" role="img" aria-label="A night sky turning to dawn over a mosque, with stars and a crescent moon">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1E0824"/><stop offset=".38" stop-color="#3A1240"/><stop offset=".66" stop-color="#8A3258"/><stop offset=".84" stop-color="#F07360"/><stop offset="1" stop-color="#FBB72B"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#FFE7A3"/><stop offset=".35" stop-color="#FBB72B" stop-opacity=".8"/><stop offset="1" stop-color="#FBB72B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2A0B2F"/><stop offset="1" stop-color="#14041A"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .tw{animation:tw 4s ease-in-out infinite}
+    .tw:nth-of-type(3n){animation-delay:-1.3s}.tw:nth-of-type(3n+1){animation-delay:-2.6s;animation-duration:5s}
+    .dawn{transform-box:fill-box;transform-origin:50% 50%;animation:rise 9s ease-in-out infinite}
+    .moon{animation:drift 12s ease-in-out infinite}
+    .lamp{animation:glow 3s ease-in-out infinite}
+    @keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
+    @keyframes rise{0%,100%{transform:translateY(10px) scale(.96);opacity:.85}50%{transform:translateY(-8px) scale(1.04);opacity:1}}
+    @keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+    @keyframes glow{0%,100%{opacity:.7}50%{opacity:1}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  </style>
+  <rect width="640" height="800" fill="url(#sky)"/>
+  <!-- stars -->
+  <g fill="#FFF6EF">
+    <circle class="tw" cx="70" cy="80" r="2.2"/><circle class="tw" cx="160" cy="140" r="1.6"/><circle class="tw" cx="240" cy="60" r="2.4"/>
+    <circle class="tw" cx="330" cy="120" r="1.4"/><circle class="tw" cx="420" cy="70" r="2"/><circle class="tw" cx="590" cy="110" r="1.8"/>
+    <circle class="tw" cx="110" cy="230" r="1.6"/><circle class="tw" cx="210" cy="280" r="2"/><circle class="tw" cx="380" cy="230" r="1.5"/>
+    <circle class="tw" cx="560" cy="250" r="2.2"/><circle class="tw" cx="40" cy="330" r="1.4"/><circle class="tw" cx="300" cy="350" r="1.6"/>
+    <path class="tw" d="M500 170l4 11 11 4-11 4-4 11-4-11-11-4 11-4z"/><path class="tw" d="M130 380l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+  </g>
+  <!-- crescent -->
+  <g class="moon"><path d="M470 150a62 62 0 1 0 40 108 74 74 0 1 1-40-108z" fill="#FCE6DA"/></g>
+  <!-- dawn glow -->
+  <ellipse class="dawn" cx="320" cy="640" rx="300" ry="190" fill="url(#sun)"/>
+  <!-- mosque silhouette -->
+  <g fill="#2A0B2F">
+    <path d="M128 640V430l10-34 10 34v210z"/><circle cx="138" cy="388" r="5"/>
+    <path d="M492 640V430l10-34 10 34v210z"/><circle cx="502" cy="388" r="5"/>
+    <path d="M190 640V540h260v100z"/>
+    <path d="M230 540c0-70 40-110 90-130 50 20 90 60 90 130z"/>
+    <path d="M318 410v-34h4v34z"/><path d="M320 352a14 14 0 1 0 8 25 16 16 0 1 1-8-25z"/>
+    <path d="M168 560c0-26 14-40 32-48 18 8 32 22 32 48z"/><path d="M408 560c0-26 14-40 32-48 18 8 32 22 32 48z"/>
+  </g>
+  <g fill="#FFD27A" class="lamp">
+    <path d="M300 640v-46a20 20 0 0 1 40 0v46z"/>
+    <path d="M232 600v-22a10 10 0 0 1 20 0v22zM388 600v-22a10 10 0 0 1 20 0v22z"/>
+  </g>
+  <rect y="640" width="640" height="160" fill="url(#ground)"/>
+  <!-- light spilling from the mosque doors -->
+  <path d="M300 640h40l70 160H230z" fill="#FFD27A" opacity=".14"/>
+  <path d="M0 641h640" stroke="#F07360" stroke-opacity=".5" stroke-width="2"/>
+</svg>
