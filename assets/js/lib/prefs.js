@@ -4,7 +4,7 @@
  * The first name comes from the Journey with Purpose welcome screen ("ss27-name"), if the visitor typed one.
  */
 const KEY = 'sa-pref';
-const SEEKING = ['learn', 'worship', 'travel', 'abroad'];
+const SEEKING = ['learn', 'worship', 'travel'];
 const COUNTRIES = ['Malaysia', 'Egypt', 'Türkiye'];
 
 const store = {

@@ -88,7 +88,7 @@ The home page asks "What are you looking for?" (`PATH_OPTIONS`) and recommends a
 
 - the recommended programme is listed first and marked "Recommended for you" on the home and Programmes pages;
 - the hero card shows the next date for that programme;
-- the Nisa' Al-Fajr page opens on the chosen country (Egypt or Türkiye for students abroad).
+- the Nisa' Al-Fajr page opens on the chosen country they picked last time.
 
 Visitors can clear their choice with "Clear my choice". If someone entered their first name on the Journey with Purpose invitation (`ss27-name`), the home page greets them by it; only a plain first name passes validation. All of this lives in `assets/js/lib/prefs.js`, the only file allowed to write to `localStorage` (checked by `tests/site.test.mjs`). Dates and "in N days" counts come from `assets/js/lib/schedule.js`.
 
@@ -264,7 +264,7 @@ Confirm these before launch. The site shows them as "to be announced" or uses th
 3. **Nisa' Al-Fajr Malaysia Editions 2 and 3** (13–14 February, 20–21 March at MyDC Wangsa Maju): which year? What time? These are interest-only until confirmed.
 4. **Nisa' Al-Fajr Egypt** (31 Dec & 1 Jan; 8 & 9 Jan; 5 & 6 Mar): years, venues and times.
 5. **Nisa' Al-Fajr Türkiye:** dates and venues.
-6. ~~Nisa' Al-Fajr fees~~ **Resolved:** the programme is free, for young Muslimah and university students. The site, the confirmation email and the programme card say so.
+6. ~~Nisa' Al-Fajr fees~~ **Resolved:** the programme is free, for Muslimah "young and young at heart" (Campus Edition). One registration covers every country and venue; it starts this Rejab. The site, the confirmation email and the programme card say so.
 7. **Capacity for Nisa' Al-Fajr editions:** none is shown.
 8. **Quran verses (Al-Isra 17:78–79).** The Arabic and English were transcribed from the poster. Please proofread them against a muṣḥaf.
 9. **Production domain** for canonical and share links. The site assumes `https://sirahacademy.com`.

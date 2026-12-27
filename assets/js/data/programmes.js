@@ -65,20 +65,20 @@ export const PROGRAMMES = [
     imageAlt: "Nisa' Al-Fajr Campus Edition poster: overnight qiyam and sirah programme for Muslimah, featuring Ustazah Nabihah Zakaria",
     imagePosition: '50% 24%',
     tagline: 'A night of worship, reflection & sisterhood',
-    summary: 'A free overnight qiyam for young Muslimah and university students: iftar, Quran recitation, sirah circles and tahajjud together until Subuh, to prepare for Ramadan.',
+    summary: 'A free overnight qiyam for Muslimah, young and young at heart: iftar, Quran recitation, sirah circles and tahajjud together until Subuh. Starting this Rejab, to prepare for Ramadan.',
     location: 'Malaysia · Egypt · Türkiye',
     dateText: 'Editions in Malaysia and Egypt; Türkiye to be announced',
     contact: 'general',
     cardClass: 'theme-naf-card',
-    plain: 'A free night of qiyam and Quran for young Muslimah and university students, from iftar to Subuh, to get ready for Ramadan together.',
+    plain: 'A free night of qiyam and Quran for Muslimah, from iftar to Subuh. Starting this Rejab, we get ready for Ramadan together, in Malaysia, Egypt and Türkiye.',
     glance: [
       ['Format', 'Overnight, about 16 hours (6 PM – 10 AM)'],
-      ['Who', 'Young Muslimah · university students'],
+      ['Who', 'Muslimah · young and young at heart'],
       ['Where', 'Malaysia · Egypt · Türkiye (editions)'],
       ['Cost', 'Free']
     ],
     cta: 'Choose your country & date',
-    seeking: ['worship', 'abroad']
+    seeking: ['worship']
   },
   {
     id: 'journey-with-purpose',
@@ -209,9 +209,8 @@ export const RAMADAN = { year: '1448H', expected: '2027-02-08T00:00:00+08:00', l
 // Answers map to programme `seeking` keys. Stored only on the visitor's device.
 export const PATH_OPTIONS = [
   { key: 'learn', label: 'An evening class to learn the sirah', hint: 'Shah Alam · 2 hours' },
-  { key: 'worship', label: 'A night of qiyam & Quran with other young sisters', hint: 'Muslimah students · free' },
-  { key: 'travel', label: 'An umrah journey with meaning', hint: 'Egypt, Madinah & Makkah' },
-  { key: 'abroad', label: "I'm studying in Egypt or Türkiye", hint: 'Campus editions' }
+  { key: 'worship', label: 'A night of qiyam & Quran with other sisters', hint: 'Campus Edition · free' },
+  { key: 'travel', label: 'An umrah journey with meaning', hint: 'Egypt, Madinah & Makkah' }
 ];
 
 /* ---------------- Merchandise (scaffold only) ---------------- */

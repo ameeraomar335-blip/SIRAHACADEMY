@@ -7,7 +7,7 @@ import { $, $$, esc, now } from '../lib/util.js';
 import { NAF_COUNTRIES, NAF_EDITIONS, NAF_NIGHT_FLOW, CONTACTS } from '../data/programmes.js';
 import { editionCard, editionState } from '../components/cards.js';
 import { registerEvent, newSubmissionId } from '../api.js';
-import { getPref } from '../lib/prefs.js';
+import { getPref, setPref } from '../lib/prefs.js';
 
 const t = now();
 const tabs = $('#country-tabs'), panel = $('#country-panel');
@@ -59,7 +59,8 @@ function selectCountry(country, { focus = false, updateUrl = true } = {}) {
   if (formCountry.value !== country) { formCountry.value = country; fillEditions(country); }
 }
 
-tabs.addEventListener('click', (e) => { const b = e.target.closest('[role="tab"]'); if (b) selectCountry(b.dataset.country); });
+// A country the visitor picks is remembered on this device, so the page opens on it next time.
+tabs.addEventListener('click', (e) => { const b = e.target.closest('[role="tab"]'); if (b) { selectCountry(b.dataset.country); setPref({ country: b.dataset.country }); } });
 tabs.addEventListener('keydown', (e) => {
   const i = tabEls.indexOf(document.activeElement); if (i < 0) return;
   let j = null;
@@ -180,7 +181,7 @@ form.addEventListener('submit', async (e) => {
 
 /* ---------- initial state (deep link: ?country=egypt) ---------- */
 const q = (new URLSearchParams(location.search).get('country') || '').toLowerCase();
-const saved = getPref().country; // set by "Find your path" on the homepage (this device only)
+const saved = getPref().country; // the country picked on an earlier visit (this device only)
 const initial = NAF_COUNTRIES.find((c) => c.slug === q || c.name.toLowerCase() === q)
   || NAF_COUNTRIES.find((c) => c.name === saved) || NAF_COUNTRIES[0];
 formCountry.value = initial.name; fillEditions(initial.name);
