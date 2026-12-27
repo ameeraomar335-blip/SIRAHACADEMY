@@ -246,8 +246,8 @@ Next steps (not done):
 
 Confirm these before launch. The site shows them as "to be announced" or uses the defaults below.
 
-1. ~~Sembang Sirah Package A~~ **Resolved:** new registrations choose a 2-session bundle (Sessions 2 & 3, RM159) or a single class (RM89). The RM250 3-class package is retired for new sign-ups; existing holders keep it. The bundle hides itself when Session 2 starts (15 Jan 2027, 8 PM). **Update the Google Form's package options to match.** The poster image still shows RM250.
-2. ~~Contact numbers~~ **Resolved:** one official WhatsApp number, +60 11-4955 7037 (Ameera), is used for every programme (`CONTACTS` in `programmes.js`, `WHATSAPP` and `EVENT_WHATSAPP` in `Code.gs`). The Sembang Sirah poster image still shows the old number +60 11-5557 7037; ask the designer for an updated poster.
+1. ~~Sembang Sirah Package A~~ **Resolved:** new registrations choose a 2-session bundle (Sessions 2 & 3, RM159) or a single class (RM89). The RM250 3-class package is retired for new sign-ups; existing holders keep it. The bundle hides itself when Session 2 starts (15 Jan 2027, 8 PM). **Update the Google Form's package options to match.** The site shows a cropped poster (title, speaker and session dates only), so the outdated RM250 price and old phone number on the original poster are not displayed; the full original stays in `assets/images/programmes/originals/`.
+2. ~~Contact numbers~~ **Resolved:** one official WhatsApp number, +60 11-4955 7037 (Ameera), is used for every programme (`CONTACTS` in `programmes.js`, `WHATSAPP` and `EVENT_WHATSAPP` in `Code.gs`). The original Sembang Sirah poster shows the old number, so the site uses a cropped version without it. When an updated poster is available, replace `sembang-sirah-sessions*.webp` and `og-sembang-sirah-2027.jpg`.
 3. **Nisa' Al-Fajr Malaysia Editions 2 and 3** (13–14 February, 20–21 March at MyDC Wangsa Maju): which year? What time? These are interest-only until confirmed.
 4. **Nisa' Al-Fajr Egypt** (31 Dec & 1 Jan; 8 & 9 Jan; 5 & 6 Mar): years, venues and times.
 5. **Nisa' Al-Fajr Türkiye:** dates and venues.

@@ -29,7 +29,7 @@ export const PAGES = [
   { file: 'programmes/sembang-sirah/index.html', path: '/programmes/sembang-sirah/', theme: 'theme-sembang',
     title: 'Sembang Sirah · A Journey Back to Allah · Sirah Academy',
     description: 'Three evenings with Ustazah Nabihah Zakaria at Komunal Cafe, Bukit Rimau, Shah Alam: Reclaim Your Heart, Prepare Your Soul, Live Your Ramadan.',
-    og: '/assets/images/branding/og-sembang-sirah.jpg' },
+    og: '/assets/images/branding/og-sembang-sirah-2027.jpg' },
   { file: 'programmes/nisa-al-fajr/index.html', path: '/programmes/nisa-al-fajr/', theme: 'theme-naf', fonts: 'naf',
     title: "Nisa' Al-Fajr · Overnight Qiyam & Sirah for Muslimah · Sirah Academy",
     description: "A night of worship, reflection & sisterhood with Ustazah Nabihah Zakaria. Nisa' Al-Fajr Campus Edition editions in Malaysia, Egypt and Türkiye.",

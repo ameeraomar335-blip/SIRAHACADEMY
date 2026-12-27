@@ -35,7 +35,7 @@ export const PROGRAMMES = [
     category: 'Learning circle',
     kind: 'programme',
     url: '/programmes/sembang-sirah/',
-    image: '/assets/images/programmes/sembang-sirah-poster-640.webp',
+    image: '/assets/images/programmes/sembang-sirah-sessions-640.webp',
     imageAlt: 'Sembang Sirah poster: Reclaim Your Heart, Prepare Your Soul, Live Your Ramadan, with Ustazah Nabihah Zakaria',
     imagePosition: '50% 22%',
     tagline: 'Reclaim your heart · Prepare your soul · Live your Ramadan',
