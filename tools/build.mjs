@@ -7,14 +7,14 @@
  *   node tools/build.mjs out/dir    -> custom output folder (used by the tests)
  */
 import { cpSync, rmSync, mkdirSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { join, resolve, relative, sep } from 'node:path';
+import { join, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '..', '..');
 const OUT = resolve(ROOT, process.argv[2] || 'dist');
 
 // Top-level entries that are never published.
-const PRIVATE_TOP = new Set(['.git', '.github', '.vercel', '.wrangler', 'node_modules', 'dist', 'apps-script', 'tests', 'tools', 'docs', 'README.md', 'vercel.json', '.gitignore', '.gitattributes']);
+const PRIVATE_TOP = new Set(['.git', '.github', '.vercel', '.wrangler', 'node_modules', 'dist', 'apps-script', 'tests', 'tools', 'docs', 'README.md', 'vercel.json', 'wrangler.jsonc', 'wrangler.toml', '.gitignore', '.gitattributes']);
 // Any folder with one of these names is skipped wherever it appears (e.g. assets/images/branding/originals).
 const PRIVATE_DIRS = new Set(['originals']);
 const PRIVATE_FILES = /(^\.|\.(md|mjs|gs|log)$)/i; // dotfiles, notes, scripts, logs

@@ -202,6 +202,8 @@ The site is ready for Cloudflare Pages as a static site:
 - no `functions/` folder
 - a top-level `404.html`
 
+**Workers instead of Pages.** Cloudflare's dashboard may create a *Worker* rather than a Pages project. That works too: `wrangler.jsonc` uploads `dist/` as static assets (404 page, trailing slashes, `_headers` supported). In the Worker's Settings → Build, set **Build command** `node tools/build.mjs` and keep **Deploy command** `npx wrangler deploy`.
+
 **Nothing below has been done yet.** Each step needs the owner's approval and account access. Keep the Vercel site running until Cloudflare has been tested.
 
 1. Cloudflare dashboard → Workers & Pages → Create → Pages → **Connect to Git**, and choose the `SIRAHACADEMY` repository.

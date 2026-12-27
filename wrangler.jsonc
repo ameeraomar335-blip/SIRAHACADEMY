@@ -1,0 +1,13 @@
+// Cloudflare Workers static site. Build first with `node tools/build.mjs`, which writes the public site to dist/.
+// Only dist/ is uploaded, so backend code, tests, tools and docs are never published.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "sirahacademy",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths get the site's 404.html with status 404 (no single-page-app fallback).
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}
