@@ -7,6 +7,7 @@ import { $, $$, esc, now } from '../lib/util.js';
 import { NAF_COUNTRIES, NAF_EDITIONS, NAF_NIGHT_FLOW, CONTACTS } from '../data/programmes.js';
 import { editionCard, editionState } from '../components/cards.js';
 import { registerEvent, newSubmissionId } from '../api.js';
+import { getPref } from '../lib/prefs.js';
 
 const t = now();
 const tabs = $('#country-tabs'), panel = $('#country-panel');
@@ -179,6 +180,8 @@ form.addEventListener('submit', async (e) => {
 
 /* ---------- initial state (deep link: ?country=egypt) ---------- */
 const q = (new URLSearchParams(location.search).get('country') || '').toLowerCase();
-const initial = NAF_COUNTRIES.find((c) => c.slug === q || c.name.toLowerCase() === q) || NAF_COUNTRIES[0];
+const saved = getPref().country; // set by "Find your path" on the homepage (this device only)
+const initial = NAF_COUNTRIES.find((c) => c.slug === q || c.name.toLowerCase() === q)
+  || NAF_COUNTRIES.find((c) => c.name === saved) || NAF_COUNTRIES[0];
 formCountry.value = initial.name; fillEditions(initial.name);
 selectCountry(initial.name, { updateUrl: false });

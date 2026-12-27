@@ -78,6 +78,19 @@ Most content lives in [assets/js/data/programmes.js](assets/js/data/programmes.j
 - **Contacts** (`CONTACTS`): the official WhatsApp number shown on pages and in the footer.
 - **Coming soon:** the Shop is marked "Soon" in the navigation and footer (`soon: true` in `tools/site.config.mjs`). Use the `.soon-tag` class for anything else that is planned but not available yet.
 - **Products** (`PRODUCTS`): empty on purpose. Add products only when they are confirmed. The shop renders them with the existing `productCard` component.
+- **Programme cards:** each programme has `plain` (one sentence saying what it is, in everyday words), `glance` (the `[label, value]` facts on the card: format, who, where, cost), `cta` (button text) and `seeking` (which "Find your path" answers recommend it). Keep `glance` to facts that are confirmed.
+- **Journey with Purpose facts** (`JOURNEY`): `price`, `deposit`, `balanceDue`, `seats` and the three-step `route` (Cairo, Madinah, Makkah) feed the home page explainer and the Journeys page.
+- **Ramadan countdown** (`RAMADAN`): the expected start date. It depends on moon sighting, and the page says so. Update it once the date is announced.
+
+### Personalisation
+
+The home page asks "What are you looking for?" (`PATH_OPTIONS`) and recommends a programme. The answer is remembered **on that device only**, in `localStorage` under `sa-pref`, as `{ seeking, country }` and nothing else. It is never sent anywhere. With it:
+
+- the recommended programme is listed first and marked "Recommended for you" on the home and Programmes pages;
+- the hero card shows the next date for that programme;
+- the Nisa' Al-Fajr page opens on the chosen country (Egypt or Türkiye for students abroad).
+
+Visitors can clear their choice with "Clear my choice". If someone entered their first name on the Journey with Purpose invitation (`ss27-name`), the home page greets them by it; only a plain first name passes validation. All of this lives in `assets/js/lib/prefs.js`, the only file allowed to write to `localStorage` (checked by `tests/site.test.mjs`). Dates and "in N days" counts come from `assets/js/lib/schedule.js`.
 
 To test date-dependent content, add `?now=2027-01-16T12:00:00%2B08:00` to a page URL. This only affects what that page shows; the server always uses its own clock.
 
@@ -159,11 +172,11 @@ node --test tests/*.test.mjs
   - partials in sync
   - website and backend editions match
   - no SPA fallback
-  - the travel form is not stored in the browser
+  - the travel form is not stored in the browser; only `lib/prefs.js` writes to `localStorage`, and only `{ seeking, country }`
   - no secrets in the code
   - Sembang Sirah facts are exact
 
-**Browser tests** (20 scenarios, using an installed Chrome or Edge):
+**Browser tests** (22 scenarios, including the path finder and personalisation, using an installed Chrome or Edge):
 
 ```sh
 # once, outside the repository (so Cloudflare never sees a package.json)

@@ -42,7 +42,17 @@ export const PROGRAMMES = [
     summary: 'A three-part evening series with Ustazah Nabihah Zakaria: stories of the Prophet ﷺ and the sahabah to prepare the heart for Ramadan.',
     location: 'Komunal Cafe, Bukit Rimau, Shah Alam',
     dateText: 'Dec 2026 – Feb 2027 · 3 evenings',
-    contact: 'sembang'
+    contact: 'sembang',
+    // Plain-language "at a glance" facts (only facts already confirmed on the site).
+    plain: 'An evening sirah class at a café in Shah Alam: two hours of stories from the life of the Prophet ﷺ to prepare your heart for Ramadan.',
+    glance: [
+      ['Format', '3 evening classes, 8–10 PM'],
+      ['Where', 'Komunal Cafe, Bukit Rimau, Shah Alam'],
+      ['Group', '30 seats per class'],
+      ['Cost', 'RM89 per class · RM159 for Sessions 2 & 3']
+    ],
+    cta: 'Register for a class',
+    seeking: ['learn']
   },
   {
     id: 'nisa-al-fajr',
@@ -59,7 +69,16 @@ export const PROGRAMMES = [
     location: 'Malaysia · Egypt · Türkiye',
     dateText: 'Editions in Malaysia and Egypt; Türkiye to be announced',
     contact: 'general',
-    cardClass: 'theme-naf-card'
+    cardClass: 'theme-naf-card',
+    plain: 'One night, from iftar to Subuh, of worship and sirah with other Muslimah: tilawah, two sirah circles and tahajjud together.',
+    glance: [
+      ['Format', 'Overnight, about 16 hours (6 PM – 10 AM)'],
+      ['Who', 'Muslimah only'],
+      ['Where', 'Malaysia · Egypt · Türkiye (editions)'],
+      ['Cost', 'Shared by our team when you register']
+    ],
+    cta: 'Choose your country & date',
+    seeking: ['worship', 'abroad']
   },
   {
     id: 'journey-with-purpose',
@@ -76,7 +95,16 @@ export const PROGRAMMES = [
     location: 'Cairo · Madinah · Makkah',
     dateText: '1 – 10 February 2027 · 10 days, 9 nights',
     contact: 'journey',
-    cardClass: 'theme-journey-card'
+    cardClass: 'theme-journey-card',
+    plain: 'A 10-day group umrah that starts in Egypt: Cairo and a Gift for Gaza mission, then Madinah, then Makkah for two umrahs as Ramadan begins.',
+    glance: [
+      ['Format', 'Group umrah via Egypt · 10 days, 9 nights'],
+      ['When', '1 – 10 February 2027'],
+      ['Group', 'Only 20 travellers'],
+      ['Cost', 'RM13,899 · RM5,000 deposit to book']
+    ],
+    cta: 'See the journey',
+    seeking: ['travel']
   }
 ];
 
@@ -161,8 +189,30 @@ export const JOURNEY = {
   end: '2027-02-10T23:59:00+08:00',
   regClose: '2027-01-09T23:59:59+08:00',
   dateText: '1 – 10 February 2027',
-  where: 'Cairo · Madinah · Makkah (departing KLIA)'
+  where: 'Cairo · Madinah · Makkah (departing KLIA)',
+  price: 'RM13,899', deposit: 'RM5,000', balanceDue: '10 January 2027', seats: 20,
+  route: [
+    { place: 'Cairo', days: 'Days 1–4', text: 'Arrive in Egypt, Giza and the Nile, a Gift for Gaza humanitarian day, and Islamic Cairo in the footsteps of Salahuddin and Imam Shafi\'i.' },
+    { place: 'Madinah', days: 'Days 5–6', text: 'Salam to the Prophet ﷺ at Masjid an-Nabawi, then Uhud and Quba.' },
+    { place: 'Makkah', days: 'Days 7–10', text: 'Your first umrah, the first days of Ramadan in the Holy Land, a second umrah in Ramadan, and the farewell tawaf.' }
+  ]
 };
+
+/* ---------------- Ramadan ---------------- */
+
+// 1 Ramadan 1448H as stated on the Journey with Purpose page ("expected on 8 Feb 2027,
+// subject to moon sighting"). Used only for a friendly countdown, always shown as expected.
+export const RAMADAN = { year: '1448H', expected: '2027-02-08T00:00:00+08:00', label: 'around 8 February 2027' };
+
+/* ---------------- Personalisation ("Find your path") ---------------- */
+
+// Answers map to programme `seeking` keys. Stored only on the visitor's device.
+export const PATH_OPTIONS = [
+  { key: 'learn', label: 'An evening class to learn the sirah', hint: 'Shah Alam · 2 hours' },
+  { key: 'worship', label: 'A night of worship with other sisters', hint: 'Muslimah · overnight' },
+  { key: 'travel', label: 'An umrah journey with meaning', hint: 'Egypt, Madinah & Makkah' },
+  { key: 'abroad', label: "I'm studying in Egypt or Türkiye", hint: 'Campus editions' }
+];
 
 /* ---------------- Merchandise (scaffold only) ---------------- */
 

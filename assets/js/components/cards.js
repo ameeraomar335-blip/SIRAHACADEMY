@@ -10,23 +10,28 @@ export function badge(status, label) {
   return `<span class="badge ${esc(status)}">${esc(label || STATUS_LABEL[status] || status)}</span>`;
 }
 
-/** Programme card (home + catalogue). */
-export function programmeCard(p, { headingLevel = 3 } = {}) {
+/**
+ * Programme card (home + catalogue): a plain-language answer to "what is this, is it for me,
+ * when, where and how much?". Options: `recommended` adds a "Recommended for you" ribbon;
+ * `next` = { label, status } shows the next date.
+ */
+export function programmeCard(p, { headingLevel = 3, recommended = false, next = null } = {}) {
   const h = 'h' + headingLevel;
-  return `<article class="p-card ${esc(p.cardClass || '')}">
+  const glance = (p.glance || []).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+  return `<article class="p-card ${esc(p.cardClass || '')}${recommended ? ' is-recommended' : ''}" data-programme="${esc(p.id)}">
     <div class="media">
       <img src="${esc(p.image)}" alt="${esc(p.imageAlt)}" loading="lazy" decoding="async" width="640" height="800" style="object-position:${esc(p.imagePosition || '50% 20%')}">
       <span class="cat">${esc(p.category)}</span>
+      ${recommended ? '<span class="for-you">✦ Recommended for you</span>' : ''}
     </div>
     <div class="body">
       <${h}>${esc(p.name)}</${h}>
-      <p class="tag">${esc(p.tagline)}</p>
-      <p>${esc(p.summary)}</p>
-      <ul class="meta">
-        <li>${ICON.cal}<span>${esc(p.dateText)}</span></li>
-        <li>${ICON.pin}<span>${esc(p.location)}</span></li>
-      </ul>
-      <div class="actions"><a class="btn ghost sm" href="${esc(p.url)}">Learn more<span class="visually-hidden"> about ${esc(p.name)}</span> →</a></div>
+      <p class="plain">${esc(p.plain || p.summary)}</p>
+      ${next ? `<p class="next-date">${ICON.cal}<span>${esc(next.label)}</span></p>` : ''}
+      <dl class="meta glance">${glance || `<div><dt>When</dt><dd>${esc(p.dateText)}</dd></div><div><dt>Where</dt><dd>${esc(p.location)}</dd></div>`}</dl>
+      <div class="actions">
+        <a class="btn sm" href="${esc(p.url)}">${esc(p.cta || 'Learn more')}<span class="visually-hidden">: ${esc(p.name)}</span> →</a>
+      </div>
     </div>
   </article>`;
 }

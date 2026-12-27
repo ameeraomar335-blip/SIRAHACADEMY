@@ -377,6 +377,51 @@ await t('W20 accessibility basics: skip link, landmarks, current page, labelled 
   }
 });
 
+await t('W21 "Find your path" recommends a programme, remembers it on this device only, and personalises other pages', async () => {
+  const p = await open('/?now=' + T_DEC27);
+  ok(await p.$eval('#path-result', e => e.hidden), 'no result before choosing');
+  await p.click('.choice[data-seeking="worship"]');
+  ok((await text(p, '#path-result')).includes("Nisa' Al-Fajr"), 'worship → Nisa\' Al-Fajr');
+  eq(await p.$eval('#featured-programmes .p-card', c => c.dataset.programme), 'nisa-al-fajr', 'recommended card first');
+  ok(await p.$('#featured-programmes .p-card.is-recommended .for-you'), 'recommended ribbon');
+  ok(/Next for you/.test(await text(p, '#next-up')), 'hero next-up personalised');
+  eq(await p.evaluate(() => localStorage.getItem('sa-pref')), '{"seeking":"worship"}', 'only the choice is stored');
+  await p.click('.choice[data-seeking="abroad"]');
+  await p.click('#path-result [data-country="Egypt"]');
+  ok(await p.$eval('#path-result a.btn', a => a.getAttribute('href').includes('country=egypt')), 'abroad + Egypt links to Egypt editions');
+  await p.goto(BASE + '/programmes/nisa-al-fajr/?now=' + T_DEC27, { waitUntil: 'networkidle0' });
+  eq(await p.$eval('#tab-egypt', b => b.getAttribute('aria-selected')), 'true', 'NAF page opens on the saved country');
+  await p.goto(BASE + '/?now=' + T_DEC27, { waitUntil: 'networkidle0' });
+  eq(await p.$eval('.choice[data-seeking="abroad"]', b => b.getAttribute('aria-pressed')), 'true', 'choice remembered after reload');
+  await p.click('#path-reset');
+  eq(await p.evaluate(() => localStorage.getItem('sa-pref')), null, 'clear removes it');
+  eq(await p.$$eval('.p-card.is-recommended', e => e.length), 0, 'no recommendation after clearing');
+  await p.close();
+  // A first name shared on the Journey welcome screen becomes a greeting (escaped, first name only).
+  const g = await open('/', { before: () => localStorage.setItem('ss27-name', 'Aisyah Binti Test') });
+  eq(await text(g, '#greeting'), 'Assalamualaikum, Aisyah. Welcome back.', 'greeting');
+  await g.close();
+  const x = await open('/', { before: () => localStorage.setItem('ss27-name', '<img src=x onerror=alert(1)>') });
+  eq(await x.$eval('#greeting', e => e.hidden), true, 'unsafe name ignored');
+  await x.close();
+});
+
+await t('W22 Journey with Purpose is explained in plain words; programme cards show cost and next date; Ramadan countdown', async () => {
+  const p = await open('/?now=' + T_DEC27);
+  eq(await p.$$eval('#jwp-route li', l => l.length), 3, 'route steps');
+  const jwp = await text(p, '.journey-explained');
+  for (const s of ['umrah', 'Egypt', 'Cairo', 'Madinah', 'Makkah', 'RM13,899', 'RM5,000', 'Only 20 travellers', 'Egypt Malaya Tours']) ok(jwp.includes(s), 'explainer has ' + s);
+  const cards = await p.$$eval('#featured-programmes .p-card', cs => cs.map(c => c.innerText));
+  ok(/Cost[\s\S]*RM89/i.test(cards[0]) && /Muslimah only/.test(cards[1]) && /RM13,899/.test(cards[2]), 'plain facts on cards');
+  ok(/Next: Thu 31 Dec 2026 · in 4 days/.test(cards[1]), 'NAF next date: ' + cards[1].match(/Next:[^\n]*/));
+  const cd = await text(p, '#ramadan-countdown');
+  ok(/^43\s*days until Ramadan 1448H/.test(cd) && /subject to moon sighting/.test(cd), 'countdown: ' + cd);
+  await p.close();
+  const j = await open('/journeys/');
+  ok(/In short:.*umrah/.test(await text(j, 'main')), 'journeys page explains in short');
+  await j.close();
+});
+
 await browser.close();
 server.close();
 const failed = results.filter(r => !r[1]);

@@ -127,7 +127,11 @@ test('S9 travel form is not persisted in the browser and the honeypot is present
   assert.match(html, /name="website"/);
   assert.doesNotMatch(html, /SS27-DEMO/, 'no fake success');
   assert.doesNotMatch(html, /src="data:image\/[a-z]+;base64,[A-Za-z0-9+/]{2000}/, 'large images are files, not inline base64');
-  for (const f of files.filter(f => f.endsWith('.js'))) assert.doesNotMatch(read(f), /localStorage\.setItem/, rel(f));
+  // Only the personalisation helper may write to localStorage, and only the visitor's choice + country.
+  for (const f of files.filter(f => f.endsWith('.js') && !f.endsWith(join('lib', 'prefs.js')))) assert.doesNotMatch(read(f), /localStorage\.setItem/, rel(f));
+  const prefs = read(join(ROOT, 'assets/js/lib/prefs.js'));
+  assert.match(prefs, /JSON\.stringify\(\{ seeking: next\.seeking, country: next\.country \}\)/);
+  assert.doesNotMatch(prefs, /email|phone|passport|icNo/i);
 });
 
 test('S10 no secrets or private keys in tracked text files', () => {
