@@ -738,7 +738,7 @@ function sendEventConfirmation_(r, ed) {
     '<table style="width:100%;font-size:14px;border-collapse:collapse">' +
     row_('Country', r.country) + row_('Edition', r.editionLabel) + row_('Dates', r.editionDates) + row_('Venue', r.venue) +
     row_('Time', ed.time) + row_('Participants', String(r.participants)) + '</table>' +
-    '<p>No payment has been taken. Any fees and payment details will be shared by our team.</p>' +
+    '<p>Nisa\' Al-Fajr is free: there is nothing to pay.</p>' +
     '<p>Questions? Message Ameera on <a href="' + wa + '" style="color:#3A1240">WhatsApp</a>.</p>' +
     '<p>— The Sirah Academy team</p></div></div>';
   sendMail_({ to: r.email, subject: (isReg ? 'Registration received · ' : 'Interest received · ') + r.ref + ' · ' + r.programme, htmlBody: html, name: 'Sirah Academy' });

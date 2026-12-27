@@ -65,17 +65,17 @@ export const PROGRAMMES = [
     imageAlt: "Nisa' Al-Fajr Campus Edition poster: overnight qiyam and sirah programme for Muslimah, featuring Ustazah Nabihah Zakaria",
     imagePosition: '50% 24%',
     tagline: 'A night of worship, reflection & sisterhood',
-    summary: 'An overnight qiyam & sirah programme for Muslimah: iftar, tilawah, sirah circles and tahajjud together until Subuh.',
+    summary: 'A free overnight qiyam for young Muslimah and university students: iftar, Quran recitation, sirah circles and tahajjud together until Subuh, to prepare for Ramadan.',
     location: 'Malaysia · Egypt · Türkiye',
     dateText: 'Editions in Malaysia and Egypt; Türkiye to be announced',
     contact: 'general',
     cardClass: 'theme-naf-card',
-    plain: 'One night, from iftar to Subuh, of worship and sirah with other Muslimah: tilawah, two sirah circles and tahajjud together.',
+    plain: 'A free night of qiyam and Quran for young Muslimah and university students, from iftar to Subuh, to get ready for Ramadan together.',
     glance: [
       ['Format', 'Overnight, about 16 hours (6 PM – 10 AM)'],
-      ['Who', 'Muslimah only'],
+      ['Who', 'Young Muslimah · university students'],
       ['Where', 'Malaysia · Egypt · Türkiye (editions)'],
-      ['Cost', 'Shared by our team when you register']
+      ['Cost', 'Free']
     ],
     cta: 'Choose your country & date',
     seeking: ['worship', 'abroad']
@@ -209,7 +209,7 @@ export const RAMADAN = { year: '1448H', expected: '2027-02-08T00:00:00+08:00', l
 // Answers map to programme `seeking` keys. Stored only on the visitor's device.
 export const PATH_OPTIONS = [
   { key: 'learn', label: 'An evening class to learn the sirah', hint: 'Shah Alam · 2 hours' },
-  { key: 'worship', label: 'A night of worship with other sisters', hint: 'Muslimah · overnight' },
+  { key: 'worship', label: 'A night of qiyam & Quran with other young sisters', hint: 'Muslimah students · free' },
   { key: 'travel', label: 'An umrah journey with meaning', hint: 'Egypt, Madinah & Makkah' },
   { key: 'abroad', label: "I'm studying in Egypt or Türkiye", hint: 'Campus editions' }
 ];

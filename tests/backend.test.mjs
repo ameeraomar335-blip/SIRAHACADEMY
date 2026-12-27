@@ -61,7 +61,7 @@ test('B1 NAF registration is accepted and stored in the Event Registrations tab'
   assert.equal(be.state.locks, 0, 'lock released');
   // Participant acknowledgement + admin notification; wording must not claim a paid booking.
   assert.equal(be.state.mail.length, 2);
-  assert.match(be.state.mail[0].htmlBody, /No payment has been taken/);
+  assert.match(be.state.mail[0].htmlBody, /is free: there is nothing to pay/);
 });
 
 test('B1b Egypt edition without confirmed details is stored as interest only', () => {

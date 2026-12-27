@@ -264,7 +264,7 @@ Confirm these before launch. The site shows them as "to be announced" or uses th
 3. **Nisa' Al-Fajr Malaysia Editions 2 and 3** (13–14 February, 20–21 March at MyDC Wangsa Maju): which year? What time? These are interest-only until confirmed.
 4. **Nisa' Al-Fajr Egypt** (31 Dec & 1 Jan; 8 & 9 Jan; 5 & 6 Mar): years, venues and times.
 5. **Nisa' Al-Fajr Türkiye:** dates and venues.
-6. **Nisa' Al-Fajr fees and payment:** none are shown or collected. Is the programme free, or will fees be added later?
+6. ~~Nisa' Al-Fajr fees~~ **Resolved:** the programme is free, for young Muslimah and university students. The site, the confirmation email and the programme card say so.
 7. **Capacity for Nisa' Al-Fajr editions:** none is shown.
 8. **Quran verses (Al-Isra 17:78–79).** The Arabic and English were transcribed from the poster. Please proofread them against a muṣḥaf.
 9. **Production domain** for canonical and share links. The site assumes `https://sirahacademy.com`.

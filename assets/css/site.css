@@ -365,6 +365,7 @@ p{margin:0 0 1em}
 .naf-pill{display:inline-block;background:var(--plum);color:#FFF6EF;border-radius:999px;padding:.45em 1.2em;font-family:var(--display);font-weight:600;font-size:.98rem;margin:14px 0 18px}
 .naf-hero .desc{font-family:var(--display);font-weight:600;font-size:clamp(1.15rem,1.8vw,1.35rem);color:var(--plum);margin:0}
 .naf-hero .tagline{font-size:1.1rem;color:#5E3B60;margin:4px 0 26px}
+.naf-hero .naf-intro{max-width:34rem;font-size:1.02rem;line-height:1.6;color:#4A2A4C;margin:10px 0 0}
 .naf-poster{max-width:420px;margin-inline:auto;border-radius:24px;overflow:hidden;box-shadow:0 34px 60px -34px rgba(42,11,47,.7);border:6px solid #fff;background:#fff}
 .theme-naf .btn.sun{--btn-bg:var(--sun);--btn-fg:var(--plum-deep);border-color:#F7C661}
 

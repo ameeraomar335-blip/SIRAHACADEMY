@@ -412,7 +412,7 @@ await t('W22 Journey with Purpose is explained in plain words; programme cards s
   const jwp = await text(p, '.journey-explained');
   for (const s of ['umrah', 'Egypt', 'Cairo', 'Madinah', 'Makkah', 'RM13,899', 'RM5,000', 'Only 20 travellers', 'Egypt Malaya Tours']) ok(jwp.includes(s), 'explainer has ' + s);
   const cards = await p.$$eval('#featured-programmes .p-card', cs => cs.map(c => c.innerText));
-  ok(/Cost[\s\S]*RM89/i.test(cards[0]) && /Muslimah only/.test(cards[1]) && /RM13,899/.test(cards[2]), 'plain facts on cards');
+  ok(/Cost[\s\S]*RM89/i.test(cards[0]) && /university students/.test(cards[1]) && /Cost[\s\S]*Free/i.test(cards[1]) && /RM13,899/.test(cards[2]), 'plain facts on cards');
   ok(/Next: Thu 31 Dec 2026 · in 4 days/.test(cards[1]), 'NAF next date: ' + cards[1].match(/Next:[^\n]*/));
   const cd = await text(p, '#ramadan-countdown');
   ok(/^43\s*days until Ramadan 1448H/.test(cd) && /subject to moon sighting/.test(cd), 'countdown: ' + cd);
