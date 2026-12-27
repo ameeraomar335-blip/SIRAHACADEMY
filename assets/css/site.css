@@ -102,8 +102,8 @@ p{margin:0 0 1em}
 /* ---------- header ---------- */
 .site-header{position:sticky;top:0;z-index:60;height:var(--header-h);background:rgba(251,246,239,.9);backdrop-filter:saturate(1.2) blur(12px);-webkit-backdrop-filter:saturate(1.2) blur(12px);border-bottom:1px solid var(--line-soft)}
 .header-inner{height:100%;display:flex;align-items:center;justify-content:space-between;gap:20px}
-.brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:var(--burgundy-ink)}
-.brand img{width:36px;height:36px;border-radius:10px}
+.brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:var(--logo-green,#0A4A25)}
+.brand img{width:auto;height:38px;border-radius:0}
 .brand span{font-family:var(--caps);font-weight:600;letter-spacing:.28em;font-size:.9rem;text-transform:uppercase;white-space:nowrap}
 .site-nav ul{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:4px}
 .site-nav a{display:block;padding:.55em .95em;border-radius:999px;text-decoration:none;color:var(--burgundy-ink);font-size:.95rem;font-weight:500;transition:background .2s}
@@ -291,8 +291,8 @@ p{margin:0 0 1em}
 .site-footer a{color:#F3DEB1;text-decoration:none}
 .site-footer a:hover{color:#fff;text-decoration:underline}
 .footer-grid{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:clamp(28px,4vw,56px)}
-.footer-brand .brand{color:#FBEBDD}
-.footer-brand .brand span{letter-spacing:.3em}
+.footer-logo{display:inline-block;background:#FDF8F0;border-radius:18px;padding:14px 18px;box-shadow:0 10px 30px -18px rgba(0,0,0,.5)}
+.footer-logo img{display:block;width:132px;height:auto}
 .footer-brand p{margin:16px 0 0;max-width:34ch;color:#D9BFB2}
 .footer-brand .pillars{margin-top:18px;font-family:var(--caps);font-size:.66rem;letter-spacing:.3em;color:var(--gold-soft)}
 .site-footer h2{font-family:var(--caps);font-size:.7rem;letter-spacing:.28em;text-transform:uppercase;color:var(--gold-soft);margin:6px 0 16px;font-weight:600}
