@@ -929,3 +929,20 @@ h1,h2,h3,h4{font-weight:700;letter-spacing:-.015em}
 /* NAF hero: Arabic name sits above the title, aligned to its left edge */
 .prog-hero .title-stack{display:flex;flex-direction:column;width:fit-content;max-width:100%}
 .prog-hero .title-stack .arabic-name{align-self:flex-start;text-align:left;font-size:clamp(2.3rem,4.4vw,3.1rem);line-height:1.5;margin:0 0 16px}
+
+/* ---------- Sembang Sirah registration ---------- */
+.opt-cards.two{grid-template-columns:repeat(2,1fr)}
+@media (max-width:560px){.opt-cards.two{grid-template-columns:1fr}}
+.package .online-price{margin:10px 0 0;font-size:.95rem;color:var(--p-body)}
+.package .online-price b{font-family:var(--display);color:var(--p-dark)}
+.pay-box{display:grid;grid-template-columns:auto 1fr;gap:18px 28px;align-items:center;padding:18px 20px;border-radius:18px;background:var(--p-dark);color:var(--on-dark)}
+.pay-total{display:grid;gap:2px;padding-right:24px;border-right:1px solid rgba(255,246,236,.2)}
+.pay-total small{font-family:var(--caps);font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--p-sun)}
+.pay-total b{font-family:var(--display);font-size:1.7rem;font-weight:800;color:#fff;line-height:1.1}
+.pay-total span{font-size:.82rem;color:rgba(255,246,236,.75)}
+.pay-bank{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;margin:0}
+.pay-bank div{display:grid;gap:1px}
+.pay-bank dt{font-size:.72rem;color:rgba(255,246,236,.65)}
+.pay-bank dd{margin:0;font-weight:600;color:#fff;font-size:.95rem}
+@media (max-width:640px){.pay-box{grid-template-columns:1fr}.pay-total{padding:0 0 14px;border-right:0;border-bottom:1px solid rgba(255,246,236,.2)}}
+.field input[type=file]{padding:10px;min-height:auto;background:#fff}

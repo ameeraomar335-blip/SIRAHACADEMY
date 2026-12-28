@@ -146,9 +146,10 @@ test('S10 no secrets or private keys in tracked text files', () => {
 
 test('S11 business facts on the Sembang Sirah page are exact', () => {
   const html = read(join(ROOT, 'programmes/sembang-sirah/index.html'));
-  for (const s of ['RM159', 'RM89', 'https://forms.gle/XuXbqG1nJVrQUdcG6', 'Komunal Cafe', '8.00 PM', '10.00 PM', 'Ustazah Nabihah Zakaria', 'wa.me/601149557037'])
+  for (const s of ['RM159', 'RM129', 'RM89', 'RM69', 'Komunal Cafe', '8.00 PM', '10.00 PM', 'Ustazah Nabihah Zakaria', 'wa.me/601149557037', 'id="sem-form"', '5127 8125 4559', 'KELASSIRAH'])
     assert.ok(html.includes(s), s);
-  assert.match(html, /href="https:\/\/forms\.gle\/XuXbqG1nJVrQUdcG6"[^>]*target="_blank"[^>]*rel="noopener/);
+  // Registration moved from the Google Form to the page itself.
+  for (const f of ['programmes/sembang-sirah/index.html', 'contact/index.html', 'index.html']) assert.ok(!read(join(ROOT, f)).includes('forms.gle'), f + ' still links to the Google Form');
 });
 
 test('S12 the build publishes the website only: no backend code, tests, tools, docs or original artwork', () => {

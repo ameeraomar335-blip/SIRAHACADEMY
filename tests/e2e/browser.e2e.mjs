@@ -9,7 +9,7 @@
 //   node C:\path\to\SIRAHACADEMY\tests\e2e\browser.e2e.mjs
 // Options: CHROME_PATH=... to choose the browser, SCREENSHOTS=dir to save page screenshots.
 import { createServer } from 'node:http';
-import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -153,7 +153,7 @@ await t('W5 upcoming events never list completed sessions (date-driven)', async 
   await p.close();
 });
 
-await t('W6 Sembang Sirah: session statuses, exact prices, Google Form opens in a new tab', async () => {
+await t('W6 Sembang Sirah: session statuses, exact prices, registration on the page', async () => {
   const p = await open('/programmes/sembang-sirah/?now=' + T_DEC27);
   const sessions = await p.$$eval('#session-list > *', els => els.map(e => e.innerText.replace(/\s+/g, ' ')));
   eq(sessions.length, 3, 'three sessions');
@@ -168,9 +168,11 @@ await t('W6 Sembang Sirah: session statuses, exact prices, Google Form opens in 
   ok(/One session left: Live Your Ramadan/.test(pk), 'notice updated for last session');
   await later.close();
   ok(body.includes('A JOURNEY BACK TO ALLAH') || /a journey back to allah/i.test(body), 'title');
-  const regs = await p.$$eval('a[href="https://forms.gle/XuXbqG1nJVrQUdcG6"]', as => as.map(a => [a.target, a.rel, a.textContent]));
-  ok(regs.length >= 1 && regs.every(([tg, rel]) => tg === '_blank' && /noopener/.test(rel)), 'form links ' + JSON.stringify(regs));
-  ok(regs.some(([, , l]) => /REGISTER NOW/i.test(l)), 'REGISTER NOW label');
+  ok(body.includes('RM129') && body.includes('RM69'), 'online prices');
+  const regs = await p.$$eval('a[href="#register"]', as => as.map(a => a.textContent));
+  ok(regs.some(l => /REGISTER NOW/i.test(l)), 'REGISTER NOW goes to the form ' + JSON.stringify(regs));
+  ok(await p.$('#sem-form'), 'registration form on the page');
+  eq(await p.$$eval('a[href*="forms.gle"]', as => as.length), 0, 'no Google Form links left');
   await p.close();
 });
 
@@ -485,6 +487,81 @@ await t('W22 Journey with Purpose is explained in plain words; programme cards s
   const j = await open('/journeys/');
   ok(/In short:.*umrah/.test(await text(j, 'main')), 'journeys page explains in short');
   await j.close();
+});
+
+await t('W23 Sembang Sirah form: live total, validation, upload and allowed fields only (mock backend)', async () => {
+  const slipPath = join(tmpdir(), 'sirah-e2e-slip.png');
+  writeFileSync(slipPath, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
+  mock.calls = [];
+  const p = await open('/programmes/sembang-sirah/?now=' + T_DEC27);
+  // Nothing filled in: errors, focus on the first one, nothing sent.
+  await p.click('#sem-submit');
+  const invalid = await p.$$eval('#sem-form .field.invalid', els => els.map(e => e.id || e.querySelector('[name]').name));
+  for (const n of ['g-sem-mode', 'g-sem-package', 'fullName', 'phone', 'email', 'g-sem-slip', 'consent']) ok(invalid.includes(n), 'invalid ' + n + ' in ' + invalid);
+  eq(mock.calls.filter(c => c.method === 'POST').length, 0, 'no request sent');
+  // Totals follow the choices.
+  await p.click('input[name="joinMode"][value="Physical"]');
+  await p.click('input[name="package"][value="BUNDLE-2"]');
+  eq(await text(p, '#sem-total'), 'RM159', 'physical bundle');
+  await p.click('input[name="joinMode"][value="Online"]');
+  eq(await text(p, '#sem-total'), 'RM129', 'online bundle (package kept)');
+  await p.click('input[name="package"][value="SINGLE"]');
+  eq(await p.$eval('#g-sem-sessions', e => e.hidden), false, 'sessions shown for single');
+  const offered = await p.$$eval('input[name="session"]', els => els.map(e => e.value));
+  eq(JSON.stringify(offered), JSON.stringify(['SS-2', 'SS-3']), 'only upcoming sessions offered');
+  await p.click('input[name="session"][value="SS-2"]');
+  await p.click('input[name="session"][value="SS-3"]');
+  eq(await text(p, '#sem-total'), 'RM138', 'online 2 single classes');
+  await p.click('input[name="session"][value="SS-2"]');
+  eq(await text(p, '#sem-total'), 'RM69', 'online 1 class');
+  // Fill and send.
+  mock.calls = [];
+  mock.reply = () => ({ ok: true, ref: 'SEM-0026', amount: 69, status: 'Pending check', emailed: true });
+  await p.type('#s-name', 'Test Sembang');
+  await p.type('#s-phone', '+60 12-345 6789');
+  await p.type('#s-email', 'sembang@example.test');
+  await p.select('#s-heard', 'TikTok');
+  const input = await p.$('#s-slip');
+  await input.uploadFile(slipPath);
+  await p.click('#s-consent');
+  await p.click('#sem-submit');
+  await p.waitForSelector('#sem-success:not([hidden])', { timeout: 5000 });
+  ok((await text(p, '#sem-success-ref')).includes('SEM-0026'), 'reference shown');
+  ok(/RM69/.test(await text(p, '#sem-success-text')), 'amount in confirmation');
+  const post = mock.calls.find(c => c.method === 'POST');
+  eq(post.body.action, 'register_sembang', 'action');
+  eq(JSON.stringify(Object.keys(post.body.fields).sort()), JSON.stringify(['consent', 'email', 'fullName', 'heardFrom', 'hopes', 'joinMode', 'occupation', 'package', 'phone', 'sessions', 'website']), 'fields');
+  eq(post.body.fields.joinMode + '/' + post.body.fields.package + '/' + post.body.fields.sessions, 'Online/SINGLE/SS-3', 'choices');
+  eq(JSON.stringify(Object.keys(post.body.files)), JSON.stringify(['receipt']), 'only the slip is sent');
+  eq(post.body.files.receipt.type, 'image/png', 'slip type');
+  ok(post.body.files.receipt.data.length > 20, 'slip data');
+  ok(!('amount' in post.body.fields), 'price is never sent by the browser');
+  await shot(p, 'sembang-success');
+  await p.close();
+  // Backend error is shown, no fake confirmation.
+  mock.reply = () => ({ ok: false, error: 'Registration for Session 2 (Prepare Your Soul) has closed.' });
+  const q = await open('/programmes/sembang-sirah/?now=' + T_DEC27);
+  await q.click('input[name="joinMode"][value="Physical"]');
+  await q.click('input[name="package"][value="BUNDLE-2"]');
+  await q.type('#s-name', 'Test Sembang');
+  await q.type('#s-phone', '+60 12-345 6789');
+  await q.type('#s-email', 'sembang@example.test');
+  await (await q.$('#s-slip')).uploadFile(slipPath);
+  await q.click('#s-consent');
+  await q.click('#sem-submit');
+  await q.waitForSelector('#sem-error:not([hidden])', { timeout: 5000 });
+  ok(/has closed/.test(await text(q, '#sem-error')), 'error text');
+  eq(await q.$eval('#sem-success', e => e.hidden), true, 'success stays hidden');
+  await q.close();
+  // After Session 2 starts: no bundle, only Session 3; after the series: form closed.
+  const later = await open('/programmes/sembang-sirah/?now=' + encodeURIComponent('2027-01-16T12:00:00+08:00'));
+  eq(JSON.stringify(await later.$$eval('input[name="package"]', els => els.map(e => e.value))), JSON.stringify(['SINGLE']), 'bundle gone');
+  eq(JSON.stringify(await later.$$eval('input[name="session"]', els => els.map(e => e.value))), JSON.stringify(['SS-3']), 'only session 3');
+  await later.close();
+  const ended = await open('/programmes/sembang-sirah/?now=' + encodeURIComponent('2027-02-14T12:00:00+08:00'));
+  ok(/Registration has closed/.test(await text(ended, '#sem-form-card')), 'closed after the series');
+  await ended.close();
+  mock.reply = () => ({ ok: true, ref: 'NAF-MY-0001', type: 'Registration', status: 'New', emailed: true });
 });
 
 await browser.close();

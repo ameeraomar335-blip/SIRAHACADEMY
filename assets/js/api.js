@@ -51,6 +51,15 @@ export function newSubmissionId() {
 }
 
 /**
+ * Sembang Sirah registration with a payment slip.
+ * @param {object} fields  joinMode, package, sessions, fullName, email, phone, occupation, heardFrom, hopes, consent, website
+ * @param {{name:string,type:string,data:string}} receipt  base64 file
+ */
+export function registerSembang(fields, receipt, submissionId) {
+  return post({ action: 'register_sembang', fields, files: { receipt }, meta: { submissionId, page: location.pathname } });
+}
+
+/**
  * Nisa' Al-Fajr (and future lightweight event) registration.
  * @param {{fullName:string,email:string,phone:string,country:string,editionId:string,participants:number,consent:boolean,website?:string}} fields
  */

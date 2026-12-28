@@ -120,12 +120,15 @@ export const SEMBANG = {
   venue: 'Komunal Cafe, Bukit Rimau, Shah Alam, Selangor',
   timeText: '8.00 PM – 10.00 PM',
   capacity: 30,
-  registerUrl: 'https://forms.gle/XuXbqG1nJVrQUdcG6',
+  // Registration is the form on the Sembang Sirah page (backend action 'register_sembang').
+  registerUrl: 'https://sirahacademy.com/programmes/sembang-sirah/#register',
   // Pricing after Session 1 (approved by the owner, 27 Dec 2026). The original
   // Package A (RM250 for 3 classes) is retired for new registrations; existing
   // Package A holders keep it. The bundle is hidden automatically once Session 2 starts.
+  // Online prices approved by the owner on 28 Dec 2026. Keep in step with SEMBANG_PRICES in apps-script/Code.gs.
+  prices: { Physical: { bundle: 159, single: 89 }, Online: { bundle: 129, single: 69 } },
   packages: [
-    { id: 'BUNDLE-2', label: '2-session bundle', amount: 'RM159', per: 'Sessions 2 & 3', until: '2027-01-15T20:00:00+08:00' },
+    { id: 'BUNDLE-2', label: '2-session bundle', amount: 'RM159', per: 'Sessions 2 & 3', sessions: ['SS-2', 'SS-3'], until: '2027-01-15T20:00:00+08:00' },
     { id: 'SINGLE', label: 'Single class', amount: 'RM89', per: 'Per class' }
   ],
   sessions: [
