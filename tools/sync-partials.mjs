@@ -21,8 +21,8 @@ const check = process.argv.includes('--check');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const FONTS = {
-  base: 'https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap',
-  naf: 'https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Amiri+Quran&family=Amiri&display=swap'
+  base: 'https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Outfit:wght@500;600;700;800&display=swap',
+  naf: 'https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri&display=swap'
 };
 
 function head(p) {
@@ -128,7 +128,6 @@ function footer() {
       <span>Journey with Purpose is operated by Egypt Malaya Tours.</span>
     </div>
   </div>
-  <div class="footer-giant" aria-hidden="true">Sirah Academy</div>
 </footer>
 <a class="wa-float" id="wa-float" href="https://wa.me/${c.official.wa}" target="_blank" rel="noopener" aria-label="WhatsApp Ameera (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.3c0-.1-.2-.2-.5-.3z"/></svg><span>WhatsApp</span></a>`;
 }

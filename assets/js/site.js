@@ -89,6 +89,19 @@ export function countUp(el, to, ms = 1400) {
   seen.observe(el);
 }
 
+/* Back button: goes back to the page the visitor came from on this site (keeping their scroll
+   position); if they arrived from elsewhere, the link simply opens the parent page. */
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-back]');
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  let ref = null;
+  try { ref = document.referrer ? new URL(document.referrer) : null; } catch { ref = null; }
+  if (ref && ref.origin === location.origin && ref.pathname !== location.pathname && history.length > 1) {
+    e.preventDefault();
+    history.back();
+  }
+});
+
 /* footer year */
 $$('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
 

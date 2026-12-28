@@ -21,7 +21,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Outfit:wght@500;600;700;800&display=swap">
 <script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("has-motion")</script>
 <link rel="stylesheet" href="/assets/css/site.css">
 <script defer src="/assets/vendor/gsap.min.js"></script>
@@ -55,39 +55,45 @@
 <!-- @header:end -->
 
 <main id="main">
-  <section class="page-hero">
+  <section class="prog-hero">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/programmes/">Programmes</a></li><li aria-current="page">Sembang Sirah</li></ol></nav>
-      <div class="sembang-hero" style="margin-top:28px">
+      <div class="page-nav">
+        <a class="back-link" href="/programmes/" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back</a>
+        <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/programmes/">Programmes</a></li><li aria-current="page">Sembang Sirah</li></ol></nav>
+      </div>
+      <div class="prog-hero-grid" style="margin-top:24px">
         <div>
-          <p class="eyebrow">A Sirah Academy class · with Ustazah Nabihah Zakaria</p>
-          <h1 class="title">Sembang Sirah: <em>A Journey Back to Allah</em></h1>
-          <p class="lead" style="margin-top:18px">An evening sirah class in Shah Alam: two hours of stories from the life of the Prophet <span class="saw">ﷺ</span> to prepare your heart for Ramadan. Three evenings at Komunal Cafe, Bukit Rimau. RM89 per class.</p>
-          <div class="btn-row" style="margin-top:26px">
+          <p class="eyebrow">Evening sirah class · Shah Alam</p>
+          <h1>Sembang Sirah</h1>
+          <span class="prog-pill">A Journey Back to Allah</span>
+          <p class="desc">Stories from the life of the Prophet <span class="saw">ﷺ</span>, to prepare your heart for Ramadan</p>
+          <ul class="prog-quick">
+            <li><b>Three evenings</b> · 8.00 – 10.00 PM, with Ustazah Nabihah Zakaria</li>
+            <li><b>Komunal Cafe</b> · Bukit Rimau, Shah Alam</li>
+            <li><b>RM89</b> per class · 30 places each evening</li>
+          </ul>
+          <div class="btn-row" style="margin-top:22px">
             <a class="btn" href="https://forms.gle/XuXbqG1nJVrQUdcG6" target="_blank" rel="noopener">Register now<span class="visually-hidden"> (opens Google Forms in a new tab)</span></a>
-            <a class="btn ghost" href="#sessions">See the sessions</a>
+            <a class="btn sun" href="#sessions">See the sessions</a>
           </div>
         </div>
-        <figure class="poster-frame" style="margin:0">
+        <figure class="prog-poster">
           <img src="/assets/images/programmes/sembang-sirah-sessions.webp" alt="Sirah Academy poster featuring Ustazah Nabihah Zakaria. 4 December 2026, Friday: Reclaim Your Heart, Before You Return. 15 January 2027, Friday: Prepare Your Soul, The Ramadan Reset. 13 February 2027, Saturday: Live Your Ramadan, Beyond Yourself." width="1024" height="905" fetchpriority="high">
+          <figcaption class="fine center">The three evenings of this series.</figcaption>
         </figure>
       </div>
     </div>
   </section>
 
-  <section class="section" aria-labelledby="letter-title">
+  <section class="section tight" aria-labelledby="note-title">
     <div class="wrap narrow">
-      <h2 class="visually-hidden" id="letter-title">A note from Sirah Academy</h2>
-      <div class="letter" data-highlight>
-        <p class="salam">Assalamualaikum,</p>
-        <p>When was the last time we truly paused, reflected and reconnected with our hearts?</p>
-        <p>Sometimes, we get so caught up with the demands of life that we forget to nurture the most important part of ourselves: our relationship with Allah.</p>
-        <p>Across these evenings, let's take a journey of returning to Him, preparing our souls and living our Ramadan with a renewed sense of purpose.</p>
-        <p>Let's make these gatherings more than just another learning session. May they become a space where we reconnect with the stories of our beloved Prophet <span class="saw">ﷺ</span>, the sahabah, rediscover the beauty of our deen, and prepare our hearts to welcome Ramadan.</p>
-        <p class="closing">Come, let's reclaim our hearts, prepare our souls and live our Ramadan with purpose.</p>
+      <div class="prog-story">
+        <p class="eyebrow">A note before we begin</p>
+        <h2 class="h3" id="note-title">When was the last time we truly <em>paused</em>?</h2>
+        <p>Assalamualaikum. Sometimes we get so caught up with the demands of life that we forget to nurture the most important part of ourselves: our relationship with Allah.</p>
+        <p>Across these evenings, let's take a journey of returning to Him, preparing our souls and living our Ramadan with a renewed sense of purpose. May they become a space where we reconnect with the stories of our beloved Prophet <span class="saw">ﷺ</span> and the sahabah, and rediscover the beauty of our deen.</p>
+        <p class="sig">Come, let's reclaim our hearts, prepare our souls and live our Ramadan with purpose.</p>
       </div>
-      <div class="ornament" aria-hidden="true"><i></i></div>
-      <p class="center muted">Featured speaker: <b style="color:var(--burgundy-ink)">Ustazah Nabihah Zakaria</b></p>
     </div>
   </section>
 
@@ -95,7 +101,8 @@
     <div class="wrap">
       <div class="section-head center">
         <p class="eyebrow center">The series</p>
-        <h2 class="h2" id="sessions-title">Three sessions</h2>
+        <h2 class="h2" id="sessions-title">Three evenings, <em>three themes</em></h2>
+        <p class="lead">Each evening has its own theme. Come to one, or to all of them.</p>
       </div>
       <div class="sessions" id="session-list">
         <noscript>
@@ -104,11 +111,10 @@
           <p>Session 3 · 13 February 2027 (Saturday) · Live Your Ramadan: Beyond Yourself</p>
         </noscript>
       </div>
-      <div class="facts" style="margin-top:36px">
+      <div class="facts three" style="margin-top:28px">
         <div><small>Location</small><b>Komunal Cafe, Bukit Rimau, Shah Alam, Selangor</b><a class="text-link small" href="https://www.google.com/maps/search/?api=1&amp;query=Komunal%20Cafe%20Bukit%20Rimau%20Shah%20Alam" target="_blank" rel="noopener">Open in Google Maps<span class="visually-hidden"> (new tab)</span></a></div>
         <div><small>Time</small><b>8.00 PM – 10.00 PM</b></div>
-        <div><small>Capacity</small><b>30 participants</b></div>
-        <div><small>Speaker</small><b>Ustazah Nabihah Zakaria</b></div>
+        <div><small>Places</small><b>30 per evening</b></div>
       </div>
     </div>
   </section>
@@ -116,8 +122,8 @@
   <section class="section" id="packages" aria-labelledby="pkg-title">
     <div class="wrap narrow">
       <div class="section-head center">
-        <p class="eyebrow center">Package options</p>
-        <h2 class="h2" id="pkg-title">Join the series</h2>
+        <p class="eyebrow center">Price</p>
+        <h2 class="h2" id="pkg-title">Choose how you <em>join</em></h2>
       </div>
       <div class="packages">
         <div class="package" data-until="2027-01-15T20:00:00+08:00">
@@ -137,19 +143,44 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
         <p><b>Session 1 (Reclaim Your Heart) took place on 4 December 2026.</b> New registrations are for Sessions 2 and 3. Already registered with the 3-class package? Nothing changes for you.</p>
       </div>
+      <div class="speaker-card" style="margin-top:clamp(32px,5vw,48px)">
+        <img src="/assets/images/journey/ustazah-nabihah-portrait.webp" alt="Ustazah Nabihah Zakaria" width="660" height="729" loading="lazy">
+        <div>
+          <small>Your speaker</small>
+          <h2 class="h3">Ustazah Nabihah Zakaria</h2>
+          <p>Stories that touch the heart and stir reflection.</p>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="section rose" id="register" aria-labelledby="reg-title">
-    <div class="wrap narrow center">
-      <p class="eyebrow center">Registration</p>
-      <h2 class="h2" id="reg-title">Register now</h2>
-      <p class="lead">Registration is through our Google Form. Places are limited to 30 participants.</p>
-      <div class="btn-row" style="justify-content:center;margin-top:24px">
-        <a class="btn" href="https://forms.gle/XuXbqG1nJVrQUdcG6" target="_blank" rel="noopener">Register now<span class="visually-hidden"> (opens Google Forms in a new tab)</span></a>
-        <a class="btn wa" href="https://wa.me/601149557037" target="_blank" rel="noopener">Enquiries: Ameera on WhatsApp</a>
+  <section class="section alt" id="register" aria-labelledby="reg-title">
+    <div class="wrap narrow">
+      <div class="cta-card">
+        <p class="eyebrow center">Registration</p>
+        <h2 class="h2" id="reg-title">Save your place</h2>
+        <p class="lead">Registration is through our Google Form. Places are limited to 30 each evening.</p>
+        <div class="btn-row" style="justify-content:center;margin-top:24px">
+          <a class="btn sun" href="https://forms.gle/XuXbqG1nJVrQUdcG6" target="_blank" rel="noopener">Register now<span class="visually-hidden"> (opens Google Forms in a new tab)</span></a>
+          <a class="btn wa" href="https://wa.me/601149557037" target="_blank" rel="noopener">Ask Ameera on WhatsApp</a>
+        </div>
+        <p class="fine" style="margin-top:16px">Ameera · +60 11-4955 7037</p>
       </div>
-      <p class="muted small" style="margin-top:16px">Ameera · +60 11-4955 7037</p>
+    </div>
+  </section>
+
+  <section class="section" id="faq" aria-labelledby="faq-title">
+    <div class="wrap narrow">
+      <div class="section-head center">
+        <p class="eyebrow center">Questions</p>
+        <h2 class="h2" id="faq-title">Good to <em>know</em></h2>
+      </div>
+      <div class="faq">
+        <details><summary>How much does it cost?</summary><p>RM89 per class.<span data-until="2027-01-15T20:00:00+08:00"> Until Session 2 begins, you can also take Sessions 2 and 3 together for RM159.</span></p></details>
+        <details><summary>I missed Session 1. Can I still join?</summary><p>Yes. New registrations are for the sessions that are still ahead.</p></details>
+        <details><summary>Can I come to just one evening?</summary><p>Yes. Choose the single class (RM89) for each evening you want to join.</p></details>
+      </div>
+      <p class="center muted small" style="margin-top:22px">Another question? <a href="https://wa.me/601149557037" target="_blank" rel="noopener">WhatsApp Ameera</a>.</p>
     </div>
   </section>
 </main>
@@ -199,7 +230,6 @@
       <span>Journey with Purpose is operated by Egypt Malaya Tours.</span>
     </div>
   </div>
-  <div class="footer-giant" aria-hidden="true">Sirah Academy</div>
 </footer>
 <a class="wa-float" id="wa-float" href="https://wa.me/601149557037" target="_blank" rel="noopener" aria-label="WhatsApp Ameera (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.3c0-.1-.2-.2-.5-.3z"/></svg><span>WhatsApp</span></a>
 <!-- @footer:end -->

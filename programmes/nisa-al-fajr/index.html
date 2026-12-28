@@ -21,8 +21,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Amiri+Quran&family=Amiri&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Outfit:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri&display=swap">
 <script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("has-motion")</script>
 <link rel="stylesheet" href="/assets/css/site.css">
 <script defer src="/assets/vendor/gsap.min.js"></script>
@@ -56,27 +56,30 @@
 <!-- @header:end -->
 
 <main id="main">
-  <section class="naf-hero">
+  <section class="prog-hero">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/programmes/">Programmes</a></li><li aria-current="page">Nisa' Al-Fajr</li></ol></nav>
-      <div class="naf-hero-grid" style="margin-top:24px">
+      <div class="page-nav">
+        <a class="back-link" href="/programmes/" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back</a>
+        <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/programmes/">Programmes</a></li><li aria-current="page">Nisa' Al-Fajr</li></ol></nav>
+      </div>
+      <div class="prog-hero-grid" style="margin-top:24px">
         <div>
           <p class="arabic-name" lang="ar" dir="rtl">نِسَاءُ الفَجْر</p>
           <h1>Nisa' Al-Fajr</h1>
-          <span class="naf-pill">Campus Edition</span>
+          <span class="prog-pill">Campus Edition</span>
           <p class="desc">Quran &amp; qiyam together, for Muslimah</p>
-          <p class="naf-intro">Getting ready for Ramadan is easier with friends. From Rejab to Ramadan, join one or both:</p>
-          <ul class="naf-quick">
+          <p class="prog-intro">Getting ready for Ramadan is easier with friends. From Rejab to Ramadan, join one or both:</p>
+          <ul class="prog-quick">
             <li><b>Tilawah Bersama</b> · read one juz of the Quran a day with a group</li>
             <li><b>Qiyam</b> · wake up for night prayer with other sisters</li>
           </ul>
-          <p class="naf-intro"><b>Free.</b> Join online from anywhere, or offline near you. For Muslimah, young and young at heart.</p>
+          <p class="prog-intro"><b>Free.</b> Join online from anywhere, or offline near you. For Muslimah, young and young at heart.</p>
           <div class="btn-row" style="margin-top:22px">
             <a class="btn" href="#register">Join now</a>
             <a class="btn sun" href="#ways">See how it works</a>
           </div>
         </div>
-        <figure class="naf-poster" style="margin:0">
+        <figure class="prog-poster" style="margin:0">
           <img src="/assets/images/programmes/nisa-al-fajr-poster.webp" alt="Nisa' Al-Fajr Campus Edition poster: overnight qiyam and sirah programme for Muslimah, a night of worship, reflection and sisterhood. Featuring Ustazah Nabihah Zakaria. Date 31 Dec 2026 to 1 Jan 2027. Venue Masjid Syakirin, KLCC, Kuala Lumpur. Time 6.00 PM to 10.00 AM (1 Jan). Includes the night flow and verses Al-Isra 17:78 and 17:79." width="853" height="1280" fetchpriority="high">
           <figcaption class="fine center" style="padding:8px 10px 6px">Poster for the first offline qiyam night, 31 Dec 2026 at Masjid Syakirin, KLCC.</figcaption>
         </figure>
@@ -86,7 +89,7 @@
 
   <section class="section tight" aria-labelledby="why-title">
     <div class="wrap narrow">
-      <div class="naf-story" data-highlight>
+      <div class="prog-story naf-story">
         <p class="eyebrow">Why Nisa' Al-Fajr</p>
         <h2 class="h3" id="why-title">You may have seen <em>Rijal Al-Fajr</em>, the "Men of Fajr"</h2>
         <p>It began in Algeria, when a Quran teacher got a few young boys to walk to the mosque together for Subuh. Videos of it spread, and the idea was copied in many countries. The secret was simple: it is easier to wake up, pray and read when someone is expecting you.</p>
@@ -102,8 +105,8 @@
         <h2 class="h2" id="ways-title">Pick one, <em>or both</em></h2>
         <p class="lead">Each one runs online, and offline where we have a venue. You choose in the form.</p>
       </div>
-      <div class="naf-ways">
-        <article class="naf-way" id="way-tilawah">
+      <div class="prog-cards">
+        <article class="prog-card" id="way-tilawah">
           <p class="way-tag">Programme 1 · Quran</p>
           <h3>Tilawah Bersama</h3>
           <p class="way-sub">One Day One Juz</p>
@@ -114,7 +117,7 @@
           </dl>
           <button type="button" class="btn" data-pick-track="Tilawah">Join Tilawah Bersama</button>
         </article>
-        <article class="naf-way" id="way-qiyam">
+        <article class="prog-card" id="way-qiyam">
           <p class="way-tag">Programme 2 · Night prayer</p>
           <h3>Qiyam</h3>
           <p class="way-sub">Wake up for the night prayer</p>
@@ -136,7 +139,7 @@
         <p class="eyebrow center">How it works</p>
         <h2 class="h2" id="how-title">Three steps</h2>
       </div>
-      <ol class="naf-steps">
+      <ol class="prog-steps">
         <li><span class="n" aria-hidden="true">1</span><h3>Fill in the form</h3><p>About a minute. Choose the programme, online or offline, and tell us where you live.</p></li>
         <li><span class="n" aria-hidden="true">2</span><h3>We add you to a group</h3><p>We message you on WhatsApp and add you to a group that matches your choice and location.</p></li>
         <li><span class="n" aria-hidden="true">3</span><h3>Start, and keep going</h3><p>Read and wake up together every day, from Rejab until Ramadan.</p></li>
@@ -169,7 +172,7 @@
   </section>
 
   <section class="section" aria-labelledby="flow-title">
-    <div class="wrap naf-flow">
+    <div class="wrap prog-split">
       <div>
         <p class="eyebrow">At a qiyam night</p>
         <h2 class="h2" id="flow-title">The night <em>flow</em></h2>
@@ -362,7 +365,6 @@
       <span>Journey with Purpose is operated by Egypt Malaya Tours.</span>
     </div>
   </div>
-  <div class="footer-giant" aria-hidden="true">Sirah Academy</div>
 </footer>
 <a class="wa-float" id="wa-float" href="https://wa.me/601149557037" target="_blank" rel="noopener" aria-label="WhatsApp Ameera (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.3c0-.1-.2-.2-.5-.3z"/></svg><span>WhatsApp</span></a>
 <!-- @footer:end -->

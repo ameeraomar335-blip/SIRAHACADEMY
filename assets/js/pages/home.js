@@ -128,30 +128,16 @@ observeReveals();
   const gsap = window.gsap;
   const q = (sel) => stage.querySelector(sel);
 
-  // Scroll: the stage is pinned while the night turns to dawn (scrubbed, so it follows the scroll exactly).
-  const tl = gsap.timeline({
+  // As the hero scrolls away (the page is not held in place), the sky warms towards Fajr.
+  gsap.timeline({
     defaults: { ease: 'none', duration: 1 },
-    scrollTrigger: { trigger: stage, start: 'top top', end: () => '+=' + Math.round(innerHeight * (innerWidth < 600 ? 0.8 : 1.1)), pin: true, scrub: 0.6, anticipatePin: 1, invalidateOnRefresh: true }
-  });
-  tl.to(q('.sky-dawn'), { opacity: 1 }, 0)
-    .to(q('.stars'), { opacity: 0, yPercent: -12 }, 0)
-    .to(q('.moon-wrap'), { yPercent: -160, opacity: 0 }, 0)
-    .to(q('.lanterns'), { yPercent: -30, opacity: 0.35 }, 0)
-    .fromTo(q('.sun'), { yPercent: 70, opacity: 0, scale: 0.85 }, { yPercent: 0, opacity: 1, scale: 1, duration: 0.85 }, 0.15)
-    .to(q('.horizon-glow'), { opacity: 1, duration: 0.8 }, 0.2)
-    .to(q('.skyline.far'), { yPercent: -6, opacity: 0.55 }, 0)
-    .to(q('.skyline.near'), { yPercent: -2 }, 0)
-    .to(q('.scroll-cue'), { opacity: 0, duration: 0.12 }, 0)
-    .to(q('.hero-copy'), { y: -80, opacity: 0, duration: 0.45, ease: 'power1.in' }, 0.02);
-
-  // Desktop: the sky layers drift gently with the pointer (quickTo keeps it to one smooth tween per layer).
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    const drift = [['.stars', 14], ['.moon-wrap', 26], ['.skyline.far', 10], ['.skyline.near', 22], ['.lanterns', 18]]
-      .map(([sel, d]) => ({ x: gsap.quickTo(q(sel), 'x', { duration: 1.2, ease: 'power3.out' }), y: gsap.quickTo(q(sel), 'y', { duration: 1.2, ease: 'power3.out' }), d }));
-    stage.addEventListener('pointermove', (e) => {
-      const mx = e.clientX / innerWidth - 0.5, my = e.clientY / innerHeight - 0.5;
-      drift.forEach((l) => { l.x(-mx * l.d); l.y(-my * l.d * 0.6); });
-    });
-    stage.addEventListener('pointerleave', () => drift.forEach((l) => { l.x(0); l.y(0); }));
-  }
+    scrollTrigger: { trigger: stage, start: 'top top', end: 'bottom top', scrub: 0.4, invalidateOnRefresh: true }
+  })
+    .to(q('.sky-dawn'), { opacity: 0.9 }, 0)
+    .to(q('.stars'), { opacity: 0.15 }, 0)
+    .to(q('.moon-wrap'), { yPercent: -60, opacity: 0.4 }, 0)
+    .fromTo(q('.sun'), { yPercent: 70, opacity: 0 }, { yPercent: 25, opacity: 0.9 }, 0)
+    .to(q('.horizon-glow'), { opacity: 0.8 }, 0)
+    .to(q('.skyline.far'), { yPercent: -4 }, 0)
+    .to(q('.hero-copy'), { y: -40, opacity: 0.25 }, 0);
 })();
