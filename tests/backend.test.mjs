@@ -19,8 +19,8 @@ const post = (be, body) => {
   return JSON.parse(out.getContent());
 };
 const nafFields = (o = {}) => Object.assign({
-  fullName: 'Test Muslimah', email: 'test.one@example.test', phone: '+60 12-345 6789',
-  country: 'Malaysia', editionId: 'NAF-MY-1', participants: '1', consent: true
+  track: 'Both', joinMode: 'Offline', country: 'Malaysia', countryOther: '', city: 'Shah Alam, Selangor',
+  editionId: 'NAF-MY-1', fullName: 'Test Muslimah', email: 'test.one@example.test', phone: '+60 12-345 6789', consent: true
 }, o);
 const naf = (be, fields, meta) => post(be, { action: 'register_event', fields: nafFields(fields), meta });
 
@@ -55,7 +55,10 @@ test('B1 NAF registration is accepted and stored in the Event Registrations tab'
   assert.equal(row['Edition ID'], 'NAF-MY-1');
   assert.equal(row['Status'], 'New');
   assert.equal(row['Email'], 'test.one@example.test');
-  assert.equal(row['Participants'], 1);
+  assert.equal(row['Track'], 'Tilawah Bersama + Qiyam');
+  assert.equal(row['Join mode'], 'Offline');
+  assert.equal(row['State / city'], 'Shah Alam, Selangor');
+  assert.equal(row['Type'], 'Registration');
   assert.equal(row['Consent'], 'Yes');
   assert.match(row['Record ID'], /^[0-9a-f-]{36}$/);
   assert.equal(be.state.locks, 0, 'lock released');
@@ -71,7 +74,7 @@ test('B1b Egypt edition without confirmed details is stored as interest only', (
   assert.equal(r.ref, 'NAF-EG-0001');
   assert.equal(r.type, 'Interest');
   assert.equal(r.status, 'Interest registered');
-  assert.match(be.state.mail[0].htmlBody, /not a confirmed booking/);
+  assert.match(be.state.mail[0].htmlBody, /not a confirmed place/);
   assert.equal(be.sheet(EVENT_TAB).records()[0]['Venue'], 'To be announced');
 });
 
@@ -109,9 +112,15 @@ test('B4 missing required field is rejected with the field name', () => {
   r = naf(be, { consent: false });
   assert.equal(r.ok, false);
   assert.match(r.error, /consent/);
-  r = naf(be, { participants: '0' });
+  r = naf(be, { track: 'Sirah' });
   assert.equal(r.ok, false);
-  assert.match(r.error, /participants/);
+  assert.match(r.error, /track/);
+  r = naf(be, { joinMode: 'Hybrid' });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /joinMode/);
+  r = naf(be, { city: '' });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /missing: city/);
   r = naf(be, { email: 'not-an-email' });
   assert.equal(r.ok, false);
   assert.match(r.error, /email/);
@@ -131,10 +140,59 @@ test('B5 duplicates return the original reference instead of a second row', () =
   assert.equal(again.ref, first.ref);
   assert.equal(be.sheet(EVENT_TAB).records().length, 1);
   // A cancelled registration does not block a new one.
-  be.sheet(EVENT_TAB).rows[1][10] = 'Cancelled';
+  const sheet = be.sheet(EVENT_TAB);
+  sheet.rows[1][sheet.rows[0].indexOf('Status')] = 'Cancelled';
   const after = naf(be, {}, { submissionId: 'sub-dup-00003' });
   assert.equal(after.duplicate, undefined);
   assert.equal(after.ref, 'NAF-MY-0002');
+});
+
+test('B5b sign-ups need no qiyam night; online, Tilawah-only and other countries work', () => {
+  const be = fresh();
+  // Online Tilawah only: a sign-up, no night.
+  let r = naf(be, { track: 'Tilawah', joinMode: 'Online', editionId: '', email: 'a@example.test' });
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.type, 'Sign-up');
+  assert.equal(r.status, 'New');
+  assert.equal(r.ref, 'NAF-MY-0001');
+  let row = be.sheet(EVENT_TAB).records()[0];
+  assert.equal(row['Track'], 'Tilawah Bersama');
+  assert.equal(row['Edition ID'], '');
+  assert.equal(row['Venue'], '');
+  assert.match(be.state.mail[0].htmlBody, /add you to a group/);
+  assert.doesNotMatch(be.state.mail[0].htmlBody, /qiyam night/);
+  // Same person can also join Qiyam (a different choice) ...
+  r = naf(be, { track: 'Qiyam', joinMode: 'Online', editionId: '', email: 'a@example.test' });
+  assert.equal(r.duplicate, undefined);
+  // ... but the same choice again returns the first reference.
+  r = naf(be, { track: 'Tilawah', joinMode: 'Either', editionId: '', email: 'A@example.test' });
+  assert.equal(r.duplicate, true);
+  assert.equal(r.ref, 'NAF-MY-0001');
+  // Outside the listed countries: country typed in, reference uses INT.
+  r = naf(be, { country: 'Other', countryOther: 'Indonesia', city: 'Bandung', track: 'Qiyam', joinMode: 'Online', editionId: '', email: 'b@example.test' });
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.ref, 'NAF-INT-0001');
+  row = be.sheet(EVENT_TAB).records().at(-1);
+  assert.equal(row['Country'], 'Indonesia');
+  r = naf(be, { country: 'Other', countryOther: '', editionId: '', email: 'c@example.test' });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /type the country/);
+});
+
+test('B5c a qiyam night only goes with Qiyam (or both) and offline (or either)', () => {
+  const be = fresh();
+  let r = naf(be, { track: 'Tilawah' });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /only be chosen with Qiyam/);
+  r = naf(be, { joinMode: 'Online' });
+  assert.equal(r.ok, false);
+  r = naf(be, { country: 'Other', countryOther: 'Indonesia' });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /does not belong/);
+  assert.equal(be.sheet(EVENT_TAB), undefined);
+  r = naf(be, { track: 'Qiyam', joinMode: 'Either' });
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.type, 'Registration');
 });
 
 test('B6 references are generated per country with a 4-digit sequence', () => {

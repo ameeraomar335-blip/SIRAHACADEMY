@@ -1,27 +1,29 @@
 /**
- * Nisa' Al-Fajr page: country selector (accessible tabs), edition cards,
- * night-flow timeline and the lightweight registration form.
- * All editions come from assets/js/data/programmes.js; the backend validates them again.
+ * Nisa' Al-Fajr page: two programmes (Tilawah Bersama, Qiyam), offline qiyam nights
+ * by country (accessible tabs), night-flow timeline and one registration form.
+ * Nights come from assets/js/data/programmes.js; the backend validates everything again.
  */
 import { $, $$, esc, now } from '../lib/util.js';
-import { NAF_COUNTRIES, NAF_EDITIONS, NAF_NIGHT_FLOW, CONTACTS } from '../data/programmes.js';
+import { NAF_COUNTRIES, NAF_EDITIONS, NAF_NIGHT_FLOW, NAF_TRACKS, NAF_JOIN_MODES, NAF_OTHER_COUNTRY, CONTACTS } from '../data/programmes.js';
 import { editionCard, editionState } from '../components/cards.js';
 import { registerEvent, newSubmissionId } from '../api.js';
 import { getPref, setPref } from '../lib/prefs.js';
 
 const t = now();
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tabs = $('#country-tabs'), panel = $('#country-panel');
 const editionsFor = (country) => NAF_EDITIONS.filter((e) => e.country === country);
 const registrable = (e) => editionState(e, t).canRegister;
+const TRACK_NAME = { Tilawah: 'Tilawah Bersama', Qiyam: 'Qiyam', Both: 'Tilawah Bersama and Qiyam' };
 
 /* ---------- night flow ---------- */
 $('#night-flow').innerHTML = NAF_NIGHT_FLOW.map((step, i) =>
   `<li${/Subuh/.test(step) ? ' class="key"' : ''}><span class="dot" aria-hidden="true">${i + 1}</span><h3>${esc(step)}</h3></li>`).join('');
 
-/* ---------- country tabs ---------- */
+/* ---------- country tabs (offline qiyam nights) ---------- */
 tabs.innerHTML = NAF_COUNTRIES.map((c) => {
   const n = editionsFor(c.name).filter((e) => !e.placeholder).length;
-  return `<button type="button" role="tab" id="tab-${c.slug}" aria-controls="country-panel" aria-selected="false" tabindex="-1" data-country="${esc(c.name)}">${esc(c.name)}<span class="count" aria-label="${n} editions">${n || 'TBA'}</span></button>`;
+  return `<button type="button" role="tab" id="tab-${c.slug}" aria-controls="country-panel" aria-selected="false" tabindex="-1" data-country="${esc(c.name)}">${esc(c.name)}<span class="count" aria-label="${n} nights">${n || 'TBA'}</span></button>`;
 }).join('');
 const tabEls = $$('[role="tab"]', tabs);
 
@@ -33,7 +35,7 @@ function renderPanel(country) {
     panel.innerHTML = `<div class="edition-empty">
       <p class="eyebrow center">${esc(country)}</p>
       <h3>Upcoming ${esc(country)} Editions – Dates to Be Announced</h3>
-      <p class="muted">Dates and venues for ${esc(country)} have not been announced yet.${ph ? ' Register your interest and we will let you know first.' : ''}</p>
+      <p class="muted">Dates and venues for ${esc(country)} have not been announced yet.${ph ? ' Register your interest and we will let you know first. You can still join online now.' : ''}</p>
       ${ph ? `<button type="button" class="btn" data-pick-edition="${esc(ph.id)}">Register interest for ${esc(country)}</button>` : ''}
     </div>`;
     return;
@@ -43,7 +45,7 @@ function renderPanel(country) {
     (incomplete ? `<p class="center muted small" style="margin-top:18px">Dates are shown as announced. Remaining details (year, venue and time) will be announced.</p>` : '');
 }
 
-function selectCountry(country, { focus = false, updateUrl = true } = {}) {
+function selectCountry(country, { focus = false, updateUrl = true, syncForm = true } = {}) {
   tabEls.forEach((b) => {
     const on = b.dataset.country === country;
     b.setAttribute('aria-selected', String(on));
@@ -56,7 +58,7 @@ function selectCountry(country, { focus = false, updateUrl = true } = {}) {
     const u = new URL(location.href); u.searchParams.set('country', c.slug);
     history.replaceState(null, '', u.pathname + u.search + u.hash);
   }
-  if (formCountry.value !== country) { formCountry.value = country; fillEditions(country); }
+  if (syncForm && formCountry.value !== country) { formCountry.value = country; refreshForm(); }
 }
 
 // A country the visitor picks is remembered on this device, so the page opens on it next time.
@@ -73,67 +75,120 @@ tabs.addEventListener('keydown', (e) => {
 
 /* ---------- form ---------- */
 const form = $('#naf-form'), formCountry = $('#f-country'), formEdition = $('#f-edition'), summary = $('#edition-summary');
-formCountry.innerHTML = '<option value="">Choose a country</option>' + NAF_COUNTRIES.map((c) => `<option>${esc(c.name)}</option>`).join('');
+const otherBox = $('#g-country-other'), editionBox = $('#g-edition'), submitBtn = $('#naf-submit');
+formCountry.innerHTML = '<option value="">Choose a country</option>' +
+  NAF_COUNTRIES.map((c) => `<option>${esc(c.name)}</option>`).join('') +
+  `<option value="${NAF_OTHER_COUNTRY}">Other country</option>`;
+
+const radio = (name) => form.elements[name].value;
+const setRadio = (name, v) => { const el = form.querySelector(`input[name="${name}"][value="${v}"]`); if (el) el.checked = true; };
+const wantsOfflineQiyam = () => /^(Qiyam|Both)$/.test(radio('track')) && /^(Offline|Either)$/.test(radio('joinMode'));
 
 function editionOptionLabel(e) {
   const st = editionState(e, t);
   const when = e.dateText ? e.dateText + (e.start ? '' : ' (year TBC)') : 'Dates to be announced';
-  return `${e.placeholder ? e.label : e.label + ' · ' + when}${st.key === 'interest' ? ' · interest' : ''}`;
+  const where = e.venue ? ' · ' + e.venue : '';
+  return `${e.placeholder ? e.label : when + where}${st.key === 'interest' ? ' · interest only' : ''}`;
 }
-function fillEditions(country, selectedId) {
-  const list = country ? editionsFor(country).filter(registrable) : [];
-  formEdition.innerHTML = list.length
-    ? (list.length > 1 ? '<option value="">Choose an edition</option>' : '') + list.map((e) => `<option value="${esc(e.id)}">${esc(editionOptionLabel(e))}</option>`).join('')
-    : `<option value="">${country ? 'No editions open for registration' : 'Choose a country first'}</option>`;
-  if (selectedId) formEdition.value = selectedId;
+
+/** Shows the "Other country" box and the offline-night picker only when they apply. */
+function refreshForm(selectedId) {
+  const country = formCountry.value;
+  otherBox.hidden = country !== NAF_OTHER_COUNTRY;
+  const list = editionsFor(country).filter(registrable);
+  const show = wantsOfflineQiyam() && list.length > 0;
+  const keep = selectedId !== undefined ? selectedId : formEdition.value;
+  editionBox.hidden = !show;
+  formEdition.innerHTML = '<option value="">No specific night yet, keep me updated</option>' +
+    list.map((e) => `<option value="${esc(e.id)}">${esc(editionOptionLabel(e))}</option>`).join('');
+  formEdition.value = show && list.some((e) => e.id === keep) ? keep : '';
   updateSummary();
 }
+
 function updateSummary() {
-  const e = NAF_EDITIONS.find((x) => x.id === formEdition.value);
-  if (!e) { summary.hidden = true; return; }
+  const e = !editionBox.hidden && NAF_EDITIONS.find((x) => x.id === formEdition.value);
+  if (!e) {
+    summary.hidden = true;
+    submitBtn.textContent = "Join Nisa' Al-Fajr";
+    return;
+  }
   const st = editionState(e, t);
   const bits = [e.dateText || 'Dates to be announced', e.venue, e.timeText].filter(Boolean).map(esc).join(' · ');
-  summary.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><p><b>${esc(e.country)} · ${esc(e.label)}</b><br>${bits}<br>${st.key === 'open'
-    ? 'Submitting registers you for this edition. Our team will contact you to confirm your place.'
-    : 'Details are not final yet, so this registers your <b>interest</b>. It is not a confirmed booking.'}</p>`;
+  summary.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><p><b>Qiyam night · ${esc(e.country)} · ${esc(e.label)}</b><br>${bits}<br>${st.key === 'open'
+    ? 'You are registering for this night. Our team will contact you to confirm your place.'
+    : 'Details are not final yet, so this registers your <b>interest</b> in this night. It is not a confirmed place.'}</p>`;
   summary.hidden = false;
-  $('#naf-submit').textContent = st.key === 'open' ? 'Submit registration' : 'Register my interest';
+  submitBtn.textContent = st.key === 'open' ? 'Join & register for this night' : 'Join & register interest';
 }
-formCountry.addEventListener('change', () => { fillEditions(formCountry.value); if (formCountry.value) selectCountry(formCountry.value); });
-formEdition.addEventListener('change', updateSummary);
 
-/* "Register for this edition" buttons on cards pre-fill the form */
+formCountry.addEventListener('change', () => {
+  refreshForm();
+  if (NAF_COUNTRIES.some((c) => c.name === formCountry.value)) selectCountry(formCountry.value, { syncForm: false });
+});
+formEdition.addEventListener('change', updateSummary);
+form.addEventListener('change', (e) => { if (e.target.name === 'track' || e.target.name === 'joinMode') refreshForm(); });
+
+function goToForm(focusSel) {
+  $('#register').scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+  setTimeout(() => $(focusSel).focus({ preventScroll: true }), 450);
+}
+
 document.addEventListener('click', (e) => {
+  /* "Join Tilawah Bersama" / "Join Qiyam" / "I want both" */
+  const tb = e.target.closest('[data-pick-track]');
+  if (tb) {
+    setRadio('track', tb.dataset.pickTrack);
+    refreshForm();
+    goToForm(form.elements.joinMode.value ? '#f-country' : 'input[name="joinMode"]');
+    return;
+  }
+  /* "Join this night" / "Register interest" on a qiyam night card pre-fills the form */
   const b = e.target.closest('[data-pick-edition]'); if (!b) return;
   const ed = NAF_EDITIONS.find((x) => x.id === b.dataset.pickEdition); if (!ed) return;
-  formCountry.value = ed.country; fillEditions(ed.country, ed.id);
-  $('#register').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-  setTimeout(() => $('#f-name').focus({ preventScroll: true }), 450);
+  const tr = radio('track');
+  setRadio('track', tr === 'Tilawah' ? 'Both' : tr || 'Qiyam');
+  if (!wantsOfflineQiyam()) setRadio('joinMode', 'Offline');
+  formCountry.value = ed.country;
+  refreshForm(ed.id);
+  goToForm('#f-city');
 });
 
 /* validation (mirrors the server rules; the server is authoritative) */
-const RULES = {
-  country: (v) => NAF_COUNTRIES.some((c) => c.name === v),
-  editionId: (v) => NAF_EDITIONS.some((e) => e.id === v && e.country === formCountry.value && registrable(e)),
-  fullName: (v) => v.trim().length >= 2 && v.trim().length <= 100,
-  email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) && v.length <= 120,
-  phone: (v) => { const d = v.replace(/\D/g, ''); return d.length >= 8 && d.length <= 15 && /^[+\d][\d\s()-]*$/.test(v.trim()); },
-  consent: (v, el) => el.checked
-};
+const RULES = [
+  ['track', () => NAF_TRACKS.includes(radio('track')), $('#g-track')],
+  ['joinMode', () => NAF_JOIN_MODES.includes(radio('joinMode')), $('#g-mode')],
+  ['country', (v) => v === NAF_OTHER_COUNTRY || NAF_COUNTRIES.some((c) => c.name === v)],
+  ['countryOther', (v) => formCountry.value !== NAF_OTHER_COUNTRY || (v.trim().length >= 2 && v.trim().length <= 60)],
+  ['city', (v) => v.trim().length >= 2 && v.trim().length <= 80],
+  ['editionId', (v) => !v || (wantsOfflineQiyam() && NAF_EDITIONS.some((e) => e.id === v && e.country === formCountry.value && registrable(e)))],
+  ['fullName', (v) => v.trim().length >= 2 && v.trim().length <= 100],
+  ['email', (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) && v.length <= 120],
+  ['phone', (v) => { const d = v.replace(/\D/g, ''); return d.length >= 8 && d.length <= 15 && /^[+\d][\d\s()-]*$/.test(v.trim()); }],
+  ['consent', (v, el) => el.checked]
+];
 function validate() {
   let first = null;
-  Object.entries(RULES).forEach(([name, ok]) => {
-    const el = form.elements[name]; const f = el.closest('.field');
-    const good = ok(el.value, el);
+  RULES.forEach(([name, ok, group]) => {
+    const els = group ? $$('input', group) : [form.elements[name]];
+    const f = group || els[0].closest('.field');
+    const good = ok(group ? '' : els[0].value, els[0]);
     f.classList.toggle('invalid', !good);
-    el.setAttribute('aria-invalid', String(!good));
-    const err = $('.error', f); if (err) { err.id ||= 'err-' + name; good ? el.removeAttribute('aria-errormessage') : el.setAttribute('aria-errormessage', err.id); }
-    if (!good && !first) first = el;
+    const err = $('.error', f); if (err) err.id ||= 'err-' + name;
+    els.forEach((el) => {
+      el.setAttribute('aria-invalid', String(!good));
+      good ? el.removeAttribute('aria-errormessage') : el.setAttribute('aria-errormessage', err.id);
+    });
+    if (!good && !first) first = els[0];
   });
   if (first) first.focus();
   return !first;
 }
-form.addEventListener('input', (e) => { const f = e.target.closest('.field'); if (f && f.classList.contains('invalid')) { f.classList.remove('invalid'); e.target.removeAttribute('aria-invalid'); } });
+const clearInvalid = (e) => {
+  const f = e.target.closest('.field');
+  if (f && f.classList.contains('invalid')) { f.classList.remove('invalid'); $$('[aria-invalid]', f).forEach((el) => el.removeAttribute('aria-invalid')); }
+};
+form.addEventListener('input', clearInvalid);
+form.addEventListener('change', clearInvalid);
 
 let submissionId = newSubmissionId(), busy = false;
 form.addEventListener('submit', async (e) => {
@@ -142,31 +197,39 @@ form.addEventListener('submit', async (e) => {
   const errBox = $('#form-error'); errBox.hidden = true;
   if (!validate()) return;
   busy = true;
-  const btn = $('#naf-submit'), label = btn.textContent;
-  btn.disabled = true; btn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Sending…';
+  const label = submitBtn.textContent;
+  submitBtn.disabled = true; submitBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Sending…';
+  const other = formCountry.value === NAF_OTHER_COUNTRY;
   const fields = {
+    track: radio('track'),
+    joinMode: radio('joinMode'),
+    country: formCountry.value,
+    countryOther: other ? form.elements.countryOther.value.trim() : '',
+    city: form.elements.city.value.trim(),
+    editionId: editionBox.hidden ? '' : formEdition.value,
     fullName: form.elements.fullName.value.trim(),
     email: form.elements.email.value.trim(),
     phone: form.elements.phone.value.trim(),
-    country: formCountry.value,
-    editionId: formEdition.value,
-    participants: Number(form.elements.participants.value),
     consent: form.elements.consent.checked,
     website: form.elements.website.value
   };
   try {
     const r = await registerEvent(fields, submissionId);
     const ed = NAF_EDITIONS.find((x) => x.id === fields.editionId);
-    const interest = r.type === 'Interest' || (ed && editionState(ed, t).key !== 'open');
-    $('#success-title').textContent = r.duplicate ? 'You are already registered' : interest ? 'Interest registered' : 'Registration received';
+    const what = TRACK_NAME[fields.track];
+    const type = r.type || (ed ? (editionState(ed, t).key === 'open' ? 'Registration' : 'Interest') : 'Sign-up');
+    $('#success-title').textContent = r.duplicate ? 'You have already joined' : "You're in, alhamdulillah";
     $('#success-text').textContent = r.duplicate
-      ? 'We already have your registration for this edition, so we have not created a second one.'
-      : interest
-        ? `Thank you, ${fields.fullName}. We will contact you on WhatsApp when the ${fields.country} details are confirmed. This is not a confirmed booking.`
-        : `Thank you, ${fields.fullName}. Our team will contact you on WhatsApp to confirm your place.`;
+      ? 'We already have your details for this choice, so we have not created a second one.'
+      : type === 'Registration'
+        ? `Thank you, ${fields.fullName}. We will contact you on WhatsApp to confirm your place at the qiyam night, and add you to your ${what} group.`
+        : type === 'Interest'
+          ? `Thank you, ${fields.fullName}. We will add you to your ${what} group on WhatsApp, and let you know when that qiyam night is confirmed. Your place at the night is not confirmed yet.`
+          : `Thank you, ${fields.fullName}. We will message you on WhatsApp and add you to a ${what} group (${fields.joinMode.toLowerCase()}).`;
     $('#success-ref').textContent = 'Reference: ' + r.ref;
     $('.form-success .fine').hidden = !r.emailed;
-    const msg = `Assalamualaikum Ameera, I've just registered for Nisa' Al-Fajr (${fields.country}, ${ed ? ed.label : fields.editionId}). My reference is ${r.ref}.`;
+    const where = other ? fields.countryOther : fields.country;
+    const msg = `Assalamualaikum Ameera, I've just joined Nisa' Al-Fajr (${what}, ${fields.joinMode}, ${fields.city}, ${where}). My reference is ${r.ref}.`;
     $('#success-wa').href = 'https://wa.me/' + CONTACTS.general.wa + '?text=' + encodeURIComponent(msg);
     form.hidden = true;
     const ok = $('#naf-success'); ok.hidden = false; ok.focus();
@@ -175,14 +238,18 @@ form.addEventListener('submit', async (e) => {
     errBox.hidden = false;
     errBox.focus?.();
   } finally {
-    busy = false; btn.disabled = false; btn.textContent = label;
+    busy = false; submitBtn.disabled = false; submitBtn.textContent = label;
   }
 });
 
-/* ---------- initial state (deep link: ?country=egypt) ---------- */
-const q = (new URLSearchParams(location.search).get('country') || '').toLowerCase();
+/* ---------- initial state (deep links: ?country=egypt, ?track=qiyam) ---------- */
+const params = new URLSearchParams(location.search);
+const q = (params.get('country') || '').toLowerCase();
 const saved = getPref().country; // the country picked on an earlier visit (this device only)
 const initial = NAF_COUNTRIES.find((c) => c.slug === q || c.name.toLowerCase() === q)
   || NAF_COUNTRIES.find((c) => c.name === saved) || NAF_COUNTRIES[0];
-formCountry.value = initial.name; fillEditions(initial.name);
-selectCountry(initial.name, { updateUrl: false });
+const qt = NAF_TRACKS.find((x) => x.toLowerCase() === (params.get('track') || '').toLowerCase());
+if (qt) setRadio('track', qt);
+formCountry.value = initial.name;
+refreshForm();
+selectCountry(initial.name, { updateUrl: false, syncForm: false });

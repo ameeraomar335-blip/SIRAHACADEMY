@@ -56,7 +56,7 @@ const CONFIG = {
   EVENT_SEND_CONFIRMATION: true,            // acknowledgement email to the registrant
   EVENT_NOTIFY_ADMIN: true,                 // notification email to ADMIN_EMAILS
   EVENT_WHATSAPP: '601149557037',           // official Sirah Academy WhatsApp (same as WHATSAPP)
-  EVENT_CONSENT_VERSION: 'naf-consent-v1',
+  EVENT_CONSENT_VERSION: 'naf-consent-v2',
 
   // ---- Admin log ----
   ADMIN_LOG_SHEET: 'ADMIN_LOG',
@@ -113,13 +113,21 @@ const HONEYPOT_FIELD = 'website';  // hidden field; humans leave it empty
 const JOURNEY_FILE_KEYS = ['passport', 'photo', 'vaccine', 'receipt'];
 
 // Event registration fields (Nisa' Al-Fajr). Unknown fields are rejected.
+// Keep EVENT_TRACKS / EVENT_JOIN_MODES identical to NAF_TRACKS / NAF_JOIN_MODES in assets/js/data/programmes.js.
+const EVENT_TRACKS = ['Tilawah', 'Qiyam', 'Both'];          // Tilawah Bersama, Qiyam, or both
+const EVENT_JOIN_MODES = ['Online', 'Offline', 'Either'];
+const EVENT_OTHER_COUNTRY = 'Other';                         // anyone outside the listed countries
+const EVENT_TRACK_NAMES = { Tilawah: 'Tilawah Bersama', Qiyam: 'Qiyam', Both: 'Tilawah Bersama + Qiyam' };
 const EVENT_FIELD_RULES = {
+  track:        { req: true, oneOf: EVENT_TRACKS },
+  joinMode:     { req: true, oneOf: EVENT_JOIN_MODES },
+  country:      { req: true, max: 40 },
+  countryOther: { max: 60 },
+  city:         { req: true, max: 80, min: 2 },
+  editionId:    { max: 40, re: /^[A-Z0-9-]+$/ },   // optional: only for an offline qiyam night
   fullName:     { req: true, max: 100, min: 2 },
   email:        { req: true, email: true },
   phone:        { req: true, phone: true },
-  country:      { req: true, max: 40 },
-  editionId:    { req: true, max: 40, re: /^[A-Z0-9-]+$/ },
-  participants: { req: true, int: [1, 10] },
   consent:      { req: true, bool: true }
 };
 
@@ -133,7 +141,7 @@ const EVENT_FIELD_RULES = {
  *  registration closes automatically at `start`.
  * ===================================================================== */
 const EVENT_PROGRAMMES = {
-  'nisa-al-fajr': { name: "Nisa' Al-Fajr", refPrefix: 'NAF', countries: { 'Malaysia': 'MY', 'Egypt': 'EG', 'Türkiye': 'TR' } }
+  'nisa-al-fajr': { name: "Nisa' Al-Fajr", refPrefix: 'NAF', countries: { 'Malaysia': 'MY', 'Egypt': 'EG', 'Türkiye': 'TR' }, otherCode: 'INT' }
 };
 const EVENT_EDITIONS = [
   { id: 'NAF-MY-1', programme: 'nisa-al-fajr', country: 'Malaysia', label: 'Edition 1', mode: 'register',
@@ -153,13 +161,16 @@ const EVENT_EDITIONS = [
     dates: 'Dates to be announced', venue: '', time: '', start: '', end: '' }
 ];
 
-const EVENT_STATUSES = ['New', 'Interest registered', 'Contacted', 'Confirmed', 'Waitlisted', 'Cancelled'];
+const EVENT_STATUSES = ['New', 'Interest registered', 'Contacted', 'Added to group', 'Confirmed', 'Waitlisted', 'Cancelled'];
 const EVENT_COLUMNS = [
   ['Record ID', 'recordId'],
   ['Reference', 'ref'],
   ['Submitted at', 'submittedAt'],
   ['Programme', 'programme'],
+  ['Track', 'track'],
+  ['Join mode', 'joinMode'],
   ['Country', 'country'],
+  ['State / city', 'city'],
   ['Edition ID', 'editionId'],
   ['Edition', 'editionLabel'],
   ['Edition dates', 'editionDates'],
@@ -169,7 +180,6 @@ const EVENT_COLUMNS = [
   ['Full name', 'fullName'],
   ['Email', 'email'],
   ['WhatsApp', 'phone'],
-  ['Participants', 'participants'],
   ['Consent', 'consent'],
   ['Consent version', 'consentVersion'],
   ['Source page', 'sourcePage'],
@@ -562,9 +572,12 @@ function submitRegistration_(payload) {
 
 /* =====================================================================
  *  EVENT REGISTRATION (Nisa' Al-Fajr)
- *  { action: 'register_event', fields: { fullName, email, phone, country, editionId,
- *    participants, consent, website? }, meta?: { submissionId?, page? } }
- *  → { ok: true, ref, type: 'Registration'|'Interest', status, duplicate?, emailed }
+ *  { action: 'register_event', fields: { track, joinMode, country, countryOther?, city, editionId?,
+ *    fullName, email, phone, consent, website? }, meta?: { submissionId?, page? } }
+ *  → { ok: true, ref, type: 'Sign-up'|'Registration'|'Interest', status, duplicate?, emailed }
+ *  Sign-up      = joins Tilawah Bersama and/or Qiyam (online, or offline when venues are set)
+ *  Registration = also asks for a confirmed offline qiyam night (edition mode 'register')
+ *  Interest     = also asks for an offline qiyam night whose details are not final
  *  No payment records are created: pricing/payment for events is not approved yet.
  * ===================================================================== */
 
@@ -586,13 +599,21 @@ function registerEvent_(payload) {
   checkHoneypot_(payload.fields);
   const f = validateFields_(payload.fields, EVENT_FIELD_RULES, { extra: [HONEYPOT_FIELD] });
 
-  // Edition and country must match the server configuration exactly.
-  const ed = findEdition_(f.editionId);
-  if (!ed) throw new PublicError('This edition is not available. Please refresh the page and choose again.');
-  const prog = EVENT_PROGRAMMES[ed.programme];
-  if (!prog || !Object.prototype.hasOwnProperty.call(prog.countries, f.country)) throw new PublicError('Please choose a valid country.');
-  if (ed.country !== f.country) throw new PublicError('The selected edition does not belong to the selected country.');
-  if (ed.start && Date.now() >= Date.parse(ed.start)) throw new PublicError('Registration for this edition has closed.');
+  const prog = EVENT_PROGRAMMES['nisa-al-fajr'];
+  const other = f.country === EVENT_OTHER_COUNTRY;
+  if (!other && !Object.prototype.hasOwnProperty.call(prog.countries, f.country)) throw new PublicError('Please choose a valid country.');
+  if (other && f.countryOther.length < 2) throw new PublicError('Please type the country you live in.');
+  const countryName = other ? f.countryOther : f.country;
+
+  // An offline qiyam night is optional; when given, it must match the server configuration exactly.
+  let ed = null;
+  if (f.editionId) {
+    ed = findEdition_(f.editionId);
+    if (!ed) throw new PublicError('This qiyam night is not available. Please refresh the page and choose again.');
+    if (ed.country !== f.country) throw new PublicError('The selected qiyam night does not belong to the selected country.');
+    if (f.track === 'Tilawah' || f.joinMode === 'Online') throw new PublicError('A qiyam night can only be chosen with Qiyam, offline or either.');
+    if (ed.start && Date.now() >= Date.parse(ed.start)) throw new PublicError('Registration for this qiyam night has closed.');
+  }
 
   const email = f.email.toLowerCase();
   const meta = payload.meta || {};
@@ -603,23 +624,23 @@ function registerEvent_(payload) {
   rateLimit_('event', CONFIG.RATE_EVENT_PER_10MIN, 600);
   rateLimit_('event-email:' + hash_(email), CONFIG.RATE_PER_EMAIL_PER_HOUR, 3600);
 
-  const type = ed.mode === 'register' ? 'Registration' : 'Interest';
-  const status = type === 'Registration' ? 'New' : 'Interest registered';
+  const type = !ed ? 'Sign-up' : ed.mode === 'register' ? 'Registration' : 'Interest';
+  const status = type === 'Interest' ? 'Interest registered' : 'New';
 
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
     const sh = getEventSheet_();
 
-    // One active registration per email per edition.
-    const existing = findEventRegistration_(sh, email, ed.id);
+    // One active record per email per choice (programme + qiyam night).
+    const existing = findEventRegistration_(sh, email, f.track, ed ? ed.id : '');
     if (existing) {
       const dup = { ok: true, ref: existing.ref, type: existing.type || type, status: existing.status, duplicate: true, emailed: false };
       rememberSubmission_(subKey, dup);
       return dup;
     }
 
-    const code = prog.countries[ed.country];
+    const code = other ? prog.otherCode : prog.countries[f.country];
     const ref = nextEventRef_(sh, prog.refPrefix + '-' + code + '-');
     const now = new Date();
     const record = {
@@ -627,17 +648,19 @@ function registerEvent_(payload) {
       ref: ref,
       submittedAt: now,
       programme: prog.name,
-      country: ed.country,
-      editionId: ed.id,
-      editionLabel: ed.label,
-      editionDates: ed.dates,
-      venue: ed.venue || 'To be announced',
+      track: EVENT_TRACK_NAMES[f.track],
+      joinMode: f.joinMode,
+      country: countryName,
+      city: f.city,
+      editionId: ed ? ed.id : '',
+      editionLabel: ed ? ed.label : '',
+      editionDates: ed ? ed.dates : '',
+      venue: ed ? (ed.venue || 'To be announced') : '',
       type: type,
       status: status,
       fullName: f.fullName,
       email: email,
       phone: f.phone,
-      participants: f.participants,
       consent: 'Yes',
       consentVersion: CONFIG.EVENT_CONSENT_VERSION,
       sourcePage: String(meta.page || '').slice(0, 120),
@@ -650,7 +673,6 @@ function registerEvent_(payload) {
     sh.getRange(row, 1, 1, EVENT_COLUMNS.length).setValues([vals]);
     sh.getRange(row, eventCol_('submittedAt')).setNumberFormat('dd/mm/yyyy hh:mm');
     sh.getRange(row, eventCol_('updatedAt')).setNumberFormat('dd/mm/yyyy hh:mm');
-    sh.getRange(row, eventCol_('participants')).setNumberFormat('0');
     SpreadsheetApp.flush();
 
     let emailed = false;
@@ -687,14 +709,15 @@ function getEventSheet_() {
   return sh;
 }
 
-function findEventRegistration_(sh, email, editionId) {
+function findEventRegistration_(sh, email, track, editionId) {
   const n = sh.getLastRow() - 1;
   if (n < 1) return null;
   const data = sh.getRange(2, 1, n, EVENT_COLUMNS.length).getValues();
   const ci = k => eventCol_(k) - 1;
   for (let i = 0; i < data.length; i++) {
     const r = data[i];
-    if (String(r[ci('email')]).toLowerCase() === email && String(r[ci('editionId')]) === editionId && r[ci('status')] !== 'Cancelled') {
+    if (String(r[ci('email')]).toLowerCase() === email && String(r[ci('track')]) === EVENT_TRACK_NAMES[track] &&
+        String(r[ci('editionId')]) === editionId && r[ci('status')] !== 'Cancelled') {
       return { ref: r[ci('ref')], type: r[ci('type')], status: r[ci('status')] };
     }
   }
@@ -722,7 +745,6 @@ function nextEventRef_(sh, prefix) {
 }
 
 function sendEventConfirmation_(r, ed) {
-  const isReg = r.type === 'Registration';
   const wa = 'https://wa.me/' + CONFIG.EVENT_WHATSAPP;
   const html =
     '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;background:#FFF6EF;border:1px solid #F0D3C3;border-radius:18px;overflow:hidden">' +
@@ -731,24 +753,28 @@ function sendEventConfirmation_(r, ed) {
     '<div style="font-size:28px;margin-top:6px;font-weight:bold">' + esc_(r.programme) + '</div></div>' +
     '<div style="padding:26px;color:#3A1240;font-size:15px;line-height:1.6">' +
     '<p>Assalamualaikum ' + esc_(r.fullName) + ',</p>' +
-    (isReg
-      ? '<p>Thank you for registering. We have received your registration and our team will contact you on WhatsApp to confirm your place.</p>'
-      : '<p>Thank you for your interest. The details of this edition are not final yet, so this is <b>not a confirmed booking</b>. We will contact you on WhatsApp once the details are confirmed.</p>') +
+    '<p>Thank you for joining. Our team will message you on WhatsApp and add you to a group that matches your choice and location.</p>' +
+    (r.type === 'Registration'
+      ? '<p>You also asked for a place at an offline qiyam night. We will contact you to confirm your place.</p>'
+      : r.type === 'Interest'
+        ? '<p>You also registered interest in an offline qiyam night. Its details are not final yet, so this is <b>not a confirmed place</b>. We will tell you once they are confirmed.</p>'
+        : '') +
     '<p style="text-align:center;margin:22px 0"><span style="border:1px dashed #D98A0B;border-radius:10px;padding:10px 18px;letter-spacing:2px;font-weight:bold">Reference: ' + esc_(r.ref) + '</span></p>' +
     '<table style="width:100%;font-size:14px;border-collapse:collapse">' +
-    row_('Country', r.country) + row_('Edition', r.editionLabel) + row_('Dates', r.editionDates) + row_('Venue', r.venue) +
-    row_('Time', ed.time) + row_('Participants', String(r.participants)) + '</table>' +
+    row_('Programme', r.track) + row_('Join', r.joinMode) + row_('Location', r.city + ', ' + r.country) +
+    (ed ? row_('Qiyam night', r.editionLabel) + row_('Dates', r.editionDates) + row_('Venue', r.venue) + row_('Time', ed.time) : '') + '</table>' +
     '<p>Nisa\' Al-Fajr is free: there is nothing to pay.</p>' +
     '<p>Questions? Message Ameera on <a href="' + wa + '" style="color:#3A1240">WhatsApp</a>.</p>' +
     '<p>— The Sirah Academy team</p></div></div>';
-  sendMail_({ to: r.email, subject: (isReg ? 'Registration received · ' : 'Interest received · ') + r.ref + ' · ' + r.programme, htmlBody: html, name: 'Sirah Academy' });
+  sendMail_({ to: r.email, subject: 'Welcome to ' + r.programme + ' · ' + r.ref, htmlBody: html, name: 'Sirah Academy' });
 }
 
 function sendEventAdmin_(r, ed) {
   const html = '<div style="font-family:Arial,sans-serif;font-size:14px">' +
     '<h2 style="color:#3A1240">' + esc_(r.programme) + ': ' + esc_(r.type) + ' ' + esc_(r.ref) + '</h2><table style="border-collapse:collapse">' +
-    row_('Nama', r.fullName) + row_('E-mel', r.email) + row_('WhatsApp', r.phone) + row_('Negara', r.country) +
-    row_('Edisi', r.editionLabel + ' · ' + r.editionDates) + row_('Peserta', String(r.participants)) + '</table>' +
+    row_('Nama', r.fullName) + row_('E-mel', r.email) + row_('WhatsApp', r.phone) +
+    row_('Program', r.track) + row_('Cara', r.joinMode) + row_('Lokasi', r.city + ', ' + r.country) +
+    (ed ? row_('Malam qiyam', r.editionId + ' · ' + r.editionLabel + ' · ' + r.editionDates) : '') + '</table>' +
     '<p><a href="https://docs.google.com/spreadsheets/d/' + sheetId_() + '">Buka Sheet</a> (tab "' + esc_(CONFIG.EVENT_SHEET_NAME) + '")</p></div>';
   sendMail_({ to: CONFIG.ADMIN_EMAILS, subject: r.programme + ' ' + r.type + ' ' + r.ref + ' · ' + r.fullName, htmlBody: html, name: 'Borang Sirah Academy' });
 }
@@ -1487,18 +1513,19 @@ function eventSummary() {
   const ci = k => eventCol_(k) - 1;
   const groups = {};
   rows.forEach(r => {
-    const key = r[ci('country')] + ' · ' + r[ci('editionLabel')] + ' (' + r[ci('editionId')] + ')';
+    const night = r[ci('editionId')] ? ' · malam ' + r[ci('editionId')] : '';
+    const key = r[ci('track')] + ' · ' + r[ci('joinMode')] + ' · ' + r[ci('country')] + night;
     const g = groups[key] = groups[key] || { total: 0, people: 0, byStatus: {} };
     g.total++;
-    if (r[ci('status')] !== 'Cancelled') g.people += Number(r[ci('participants')]) || 0;
+    if (r[ci('status')] !== 'Cancelled') g.people++;
     g.byStatus[r[ci('status')]] = (g.byStatus[r[ci('status')]] || 0) + 1;
   });
   const keys = Object.keys(groups).sort();
   const html = '<div style="font-family:Arial;font-size:13px"><table style="border-collapse:collapse;width:100%">' +
-    '<tr style="text-align:left;color:#3A1240"><th style="padding:6px">Edisi</th><th>Rekod</th><th>Peserta*</th><th>Status</th></tr>' +
+    '<tr style="text-align:left;color:#3A1240"><th style="padding:6px">Program · cara · negara</th><th>Rekod</th><th>Aktif*</th><th>Status</th></tr>' +
     (keys.length ? keys.map(k => { const g = groups[k]; return '<tr style="border-top:1px solid #eee"><td style="padding:6px">' + esc_(k) + '</td><td>' + g.total + '</td><td>' + g.people + '</td><td>' +
       Object.keys(g.byStatus).map(s => esc_(s) + ': ' + g.byStatus[s]).join('<br>') + '</td></tr>'; }).join('') : '<tr><td colspan="4" style="padding:6px">Tiada rekod lagi.</td></tr>') +
-    '</table><p style="color:#777">*Jumlah peserta tidak termasuk status Cancelled.</p></div>';
+    '</table><p style="color:#777">*Tidak termasuk status Cancelled.</p></div>';
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(560).setHeight(420), "Ringkasan pendaftaran acara");
 }
 
@@ -1507,7 +1534,7 @@ function eventFilter() {
   const sh = getEventSheet_();
   SpreadsheetApp.getActive().setActiveSheet(sh);
   if (!sh.getFilter() && sh.getLastRow() > 0) sh.getRange(1, 1, Math.max(2, sh.getLastRow()), EVENT_COLUMNS.length).createFilter();
-  SpreadsheetApp.getUi().alert('Gunakan ikon penapis pada tajuk lajur "Country", "Edition ID" atau "Status". Untuk eksport: File → Download → CSV.');
+  SpreadsheetApp.getUi().alert('Gunakan ikon penapis pada tajuk lajur "Track", "Join mode", "Country", "State / city", "Edition ID" atau "Status". Untuk eksport: File → Download → CSV.');
 }
 
 /**
@@ -1530,7 +1557,7 @@ function setupAdminTabs() {
   // Journey: system columns that only the script should write (Status stays editable for admins).
   ['_ts', '_ref', '_verified', '_payments', '_receiptNo', '_receiptPdf', '_receiptSent', '_invoiceNo', '_invoicePdf', '_invoiceSent',
     '_f_passport', '_f_photo', '_f_vaccine', '_f_receipt', '_folder'].forEach(k => protectCol(reg, colIndex_(k), CONFIG.SHEET_NAME + ' ' + k));
-  ['recordId', 'ref', 'submittedAt', 'programme', 'country', 'editionId', 'type', 'consent', 'consentVersion']
+  ['recordId', 'ref', 'submittedAt', 'programme', 'track', 'joinMode', 'country', 'city', 'editionId', 'type', 'consent', 'consentVersion']
     .forEach(k => protectCol(ev, eventCol_(k), CONFIG.EVENT_SHEET_NAME + ' ' + k));
   if (log) { const p = log.protect(); p.setDescription(TAG + 'ADMIN_LOG'); p.setWarningOnly(true); }
   SpreadsheetApp.getUi().alert('Siap. Tab "' + CONFIG.EVENT_SHEET_NAME + '" dan "' + CONFIG.ADMIN_LOG_SHEET + '" sedia, dan lajur sistem dilindungi (amaran).\n\n' + driveSharingReport_());

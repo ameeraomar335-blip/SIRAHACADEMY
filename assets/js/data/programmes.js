@@ -58,26 +58,26 @@ export const PROGRAMMES = [
     id: 'nisa-al-fajr',
     name: "Nisa' Al-Fajr",
     title: "Nisa' Al-Fajr · Campus Edition",
-    category: 'Overnight programme',
+    category: 'Quran & qiyam together',
     kind: 'programme',
     url: '/programmes/nisa-al-fajr/',
     image: '/assets/images/programmes/covers/nisa-al-fajr.svg',
     imageAlt: 'Illustration of a night sky turning to dawn over a mosque, with stars and a crescent moon',
     imagePosition: '50% 50%',
-    tagline: 'A night of worship, reflection & sisterhood',
-    summary: 'A free overnight qiyam for Muslimah, young and young at heart: iftar, Quran recitation, sirah circles and tahajjud together until Subuh. Starting this Rejab, to prepare for Ramadan.',
+    tagline: 'Quran & qiyam with other sisters, Rejab to Ramadan',
+    summary: 'Two free ways for Muslimah to get ready for Ramadan together: Tilawah Bersama (read one juz a day with a group) and Qiyam (overnight qiyam nights, or a wake-up call to pray at home). Online or near you.',
     location: 'Malaysia · Egypt · Türkiye',
     dateText: 'Editions in Malaysia and Egypt; Türkiye to be announced',
     contact: 'general',
     cardClass: 'theme-naf-card',
-    plain: 'A free night of qiyam and Quran for Muslimah, from iftar to Subuh. Starting this Rejab, we get ready for Ramadan together, in Malaysia, Egypt and Türkiye.',
+    plain: 'Free, for Muslimah. Pick one or both: read one juz of the Quran a day with a group, or wake up for qiyam with other sisters. Join online from anywhere, or offline near you. Rejab to Ramadan.',
     glance: [
-      ['Format', 'Overnight, about 16 hours (6 PM – 10 AM)'],
+      ['Choose', 'Tilawah Bersama · Qiyam · or both'],
       ['Who', 'Muslimah · young and young at heart'],
-      ['Where', 'Malaysia · Egypt · Türkiye (editions)'],
+      ['Where', 'Online, or offline near you'],
       ['Cost', 'Free']
     ],
-    cta: 'Choose your country & date',
+    cta: 'See the two ways to join',
     seeking: ['worship']
   },
   {
@@ -171,6 +171,12 @@ export const NAF_EDITIONS = [
     dateText: null, year: null, start: null, end: null, venue: null, timeText: null }
 ];
 
+/** Programmes inside Nisa' Al-Fajr (must match EVENT_TRACKS in apps-script/Code.gs). */
+export const NAF_TRACKS = ['Tilawah', 'Qiyam', 'Both'];
+export const NAF_JOIN_MODES = ['Online', 'Offline', 'Either'];
+/** Country value for anyone outside the listed countries (online, or offline later). */
+export const NAF_OTHER_COUNTRY = 'Other';
+
 export const NAF_NIGHT_FLOW = [
   'Iftar Together',
   'Maghrib Prayer',
@@ -209,7 +215,7 @@ export const RAMADAN = { year: '1448H', expected: '2027-02-08T00:00:00+08:00', l
 // Answers map to programme `seeking` keys. Stored only on the visitor's device.
 export const PATH_OPTIONS = [
   { key: 'learn', label: 'An evening class to learn the sirah', hint: 'Shah Alam · 2 hours' },
-  { key: 'worship', label: 'A night of qiyam & Quran with other sisters', hint: 'Campus Edition · free' },
+  { key: 'worship', label: 'Read Quran & pray qiyam with other sisters', hint: 'Online or offline · free' },
   { key: 'travel', label: 'An umrah journey with meaning', hint: 'Egypt, Madinah & Makkah' }
 ];
 

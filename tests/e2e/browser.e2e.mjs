@@ -223,40 +223,64 @@ await t('W10 Quran verse cards: Al-Isra 17:78 and 17:79 in Arabic (RTL) with Eng
   await p.close();
 });
 
-await t('W11 form: country filters editions; edition card button pre-fills the form', async () => {
+await t('W11 form: programme + mode reveal the qiyam-night picker; country filters nights; cards pre-fill', async () => {
   const p = await open('/programmes/nisa-al-fajr/?now=' + T_DEC27);
+  ok(await p.$eval('#g-edition', e => e.hidden), 'night picker hidden until Qiyam + offline');
+  const ways = await text(p, '#ways');
+  for (const w of ['Tilawah Bersama', 'One Day One Juz', 'Kejut Qiyam', 'Locations to be announced']) ok(ways.includes(w), 'ways has ' + w);
+  ok(/Rijal Al-Fajr/.test(await text(p, '.naf-story')), 'Rijal Al-Fajr story');
+  // "Join Tilawah Bersama" picks the programme in the form.
+  await p.click('[data-pick-track="Tilawah"]');
+  eq(await p.$eval('input[name="track"]:checked', e => e.value), 'Tilawah', 'track picked from card');
+  await p.click('input[name="joinMode"][value="Offline"]');
+  ok(await p.$eval('#g-edition', e => e.hidden), 'Tilawah only: no qiyam night');
+  await p.click('input[name="track"][value="Qiyam"]');
+  ok(!(await p.$eval('#g-edition', e => e.hidden)), 'Qiyam + offline: night picker shown');
   await p.select('#f-country', 'Egypt');
   const eg = await p.$$eval('#f-edition option', os => os.map(o => o.value).filter(Boolean));
-  eq(JSON.stringify(eg), JSON.stringify(['NAF-EG-1', 'NAF-EG-2', 'NAF-EG-3']), 'Egypt editions in form');
+  eq(JSON.stringify(eg), JSON.stringify(['NAF-EG-1', 'NAF-EG-2', 'NAF-EG-3']), 'Egypt nights in form');
+  await p.select('#f-edition', 'NAF-EG-1');
+  eq((await text(p, '#naf-submit')), 'Join & register interest', 'interest label for incomplete night');
+  await p.click('input[name="joinMode"][value="Online"]');
+  ok(await p.$eval('#g-edition', e => e.hidden), 'online: picker hidden again');
+  eq((await text(p, '#naf-submit')), "Join Nisa' Al-Fajr", 'plain label without a night');
+  // Other country: free-text box appears.
+  await p.select('#f-country', 'Other');
+  ok(!(await p.$eval('#g-country-other', e => e.hidden)), 'other-country box shown');
+  await p.select('#f-country', 'Malaysia');
+  // A night card pre-fills Qiyam + offline + country + night.
   await p.click('#tab-malaysia');
   await p.click('[data-pick-edition="NAF-MY-1"]');
+  eq(await p.$eval('input[name="track"]:checked', e => e.value), 'Qiyam', 'track set');
+  eq(await p.$eval('input[name="joinMode"]:checked', e => e.value), 'Offline', 'mode set to offline');
   eq(await p.$eval('#f-country', s => s.value), 'Malaysia', 'country prefilled');
-  eq(await p.$eval('#f-edition', s => s.value), 'NAF-MY-1', 'edition prefilled');
+  eq(await p.$eval('#f-edition', s => s.value), 'NAF-MY-1', 'night prefilled');
   ok(/Masjid Syakirin/.test(await text(p, '#edition-summary')), 'summary shows venue');
-  eq((await text(p, '#naf-submit')), 'Submit registration', 'button label for confirmed edition');
-  await p.select('#f-country', 'Egypt'); await p.select('#f-edition', 'NAF-EG-1');
-  eq((await text(p, '#naf-submit')), 'Register my interest', 'interest label for incomplete edition');
+  eq((await text(p, '#naf-submit')), 'Join & register for this night', 'label for confirmed night');
   // No passport/medical/payment fields.
   const names = await p.$$eval('#naf-form [name]', els => els.map(e => e.name));
   ok(!names.some(n => /^(passport|medical|health|card|payment|icNo|ic)$|passport|medical|payment/i.test(n)), 'no sensitive fields: ' + names);
+  await shot(p, 'naf-form');
   await p.close();
 });
 
 await t('W12 client validation blocks an incomplete form and sends nothing', async () => {
   mock.calls = [];
   const p = await open('/programmes/nisa-al-fajr/?now=' + T_DEC27);
-  await p.select('#f-edition', 'NAF-MY-1');
   await p.click('#naf-submit');
-  const invalid = await p.$$eval('#naf-form .field.invalid [name]', els => els.map(e => e.name));
-  ok(invalid.includes('fullName') && invalid.includes('email') && invalid.includes('phone') && invalid.includes('consent'), 'invalid fields ' + invalid);
-  eq(await p.evaluate(() => document.activeElement.name), 'fullName', 'focus moves to first error');
+  const invalid = await p.$$eval('#naf-form .field.invalid', els => els.map(e => e.id || e.querySelector('[name]').name));
+  for (const n of ['g-track', 'g-mode', 'city', 'fullName', 'email', 'phone', 'consent']) ok(invalid.includes(n), 'invalid ' + n + ' in ' + invalid);
+  eq(await p.evaluate(() => document.activeElement.name), 'track', 'focus moves to first error');
   eq(mock.calls.filter(c => c.method === 'POST').length, 0, 'no request sent');
   await p.close();
 });
 
 async function fillNaf(p, o = {}) {
+  await p.click(`input[name="track"][value="${o.track || 'Both'}"]`);
+  await p.click(`input[name="joinMode"][value="${o.mode || 'Offline'}"]`);
   await p.select('#f-country', o.country || 'Malaysia');
-  await p.select('#f-edition', o.edition || 'NAF-MY-1');
+  if (o.edition !== '') await p.select('#f-edition', o.edition || 'NAF-MY-1');
+  await p.type('#f-city', 'Shah Alam, Selangor');
   await p.type('#f-name', 'Test Muslimah');
   await p.type('#f-email', 'test@example.test');
   await p.type('#f-phone', '+60 12-345 6789');
@@ -271,14 +295,29 @@ await t('W13 successful registration (mock backend) shows the server reference a
   await p.click('#naf-submit');
   await p.waitForSelector('#naf-success:not([hidden])', { timeout: 5000 });
   ok((await text(p, '#success-ref')).includes('NAF-MY-0001'), 'reference shown');
-  ok(/Registration received/.test(await text(p, '#success-title')), 'title');
+  ok(/You're in/.test(await text(p, '#success-title')), 'title');
+  ok(/confirm your place at the qiyam night/.test(await text(p, '#success-text')), 'night wording');
   const post = mock.calls.find(c => c.method === 'POST');
   eq(post.body.action, 'register_event', 'action');
-  eq(JSON.stringify(Object.keys(post.body.fields).sort()), JSON.stringify(['consent', 'country', 'editionId', 'email', 'fullName', 'participants', 'phone', 'website']), 'fields');
+  eq(JSON.stringify(Object.keys(post.body.fields).sort()), JSON.stringify(['city', 'consent', 'country', 'countryOther', 'editionId', 'email', 'fullName', 'joinMode', 'phone', 'track', 'website']), 'fields');
+  eq(post.body.fields.track + '/' + post.body.fields.joinMode + '/' + post.body.fields.editionId, 'Both/Offline/NAF-MY-1', 'choices sent');
   ok(/^[0-9a-f-]{32,36}$/.test(post.body.meta.submissionId), 'submissionId');
   ok(await p.$eval('#success-wa', a => a.href.startsWith('https://wa.me/601149557037')), 'WhatsApp follow-up');
   await shot(p, 'naf-success');
   await p.close();
+  // Online Tilawah from another country: no night is sent.
+  mock.calls = [];
+  mock.reply = () => ({ ok: true, ref: 'NAF-INT-0001', type: 'Sign-up', status: 'New', emailed: true });
+  const q = await open('/programmes/nisa-al-fajr/?now=' + T_DEC27);
+  await fillNaf(q, { track: 'Tilawah', mode: 'Online', country: 'Other', edition: '' });
+  await q.type('#f-country-other', 'Indonesia');
+  await q.click('#naf-submit');
+  await q.waitForSelector('#naf-success:not([hidden])', { timeout: 5000 });
+  const f = mock.calls.find(c => c.method === 'POST').body.fields;
+  eq(f.country + '/' + f.countryOther + '/' + f.editionId, 'Other/Indonesia/', 'other country, no night');
+  ok(/Tilawah Bersama group \(online\)/.test(await text(q, '#success-text')), 'sign-up wording');
+  await q.close();
+  mock.reply = () => ({ ok: true, ref: 'NAF-MY-0001', type: 'Registration', status: 'New', emailed: true });
 });
 
 await t('W14 backend errors are shown; no fake confirmation', async () => {

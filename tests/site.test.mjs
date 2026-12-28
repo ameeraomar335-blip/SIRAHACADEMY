@@ -104,13 +104,16 @@ test('S6 shared partials are in sync with tools/site.config.mjs', () => {
 });
 
 test('S7 Nisa\' Al-Fajr editions match between the website and the Apps Script backend', async () => {
-  const { NAF_EDITIONS, NAF_COUNTRIES } = await import(pathToFileURL(join(ROOT, 'assets/js/data/programmes.js')).href);
+  const { NAF_EDITIONS, NAF_COUNTRIES, NAF_TRACKS, NAF_JOIN_MODES, NAF_OTHER_COUNTRY } = await import(pathToFileURL(join(ROOT, 'assets/js/data/programmes.js')).href);
   const be = loadBackend({ codePath: join(ROOT, 'apps-script/Code.gs') });
   const server = JSON.parse(be.run('JSON.stringify(EVENT_EDITIONS)'));
   const pick = e => ({ id: e.id, country: e.country, mode: e.mode, start: e.start || '' });
   assert.deepEqual(NAF_EDITIONS.map(pick), server.map(pick));
   const serverCountries = Object.keys(JSON.parse(be.run('JSON.stringify(EVENT_PROGRAMMES)'))['nisa-al-fajr'].countries);
   assert.deepEqual(NAF_COUNTRIES.map(c => c.name), serverCountries);
+  assert.deepEqual(NAF_TRACKS, JSON.parse(be.run('JSON.stringify(EVENT_TRACKS)')));
+  assert.deepEqual(NAF_JOIN_MODES, JSON.parse(be.run('JSON.stringify(EVENT_JOIN_MODES)')));
+  assert.equal(NAF_OTHER_COUNTRY, be.run('EVENT_OTHER_COUNTRY'));
 });
 
 test('S8 no SPA fallback: a top-level 404.html exists and no _redirects catch-all', () => {

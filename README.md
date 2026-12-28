@@ -25,7 +25,7 @@ The static website for Sirah Academy: programmes, journeys, a shop placeholder, 
 | `/` | `index.html` | Homepage: hero, introduction, featured programmes, upcoming events, merchandise teaser, about |
 | `/programmes/` | `programmes/index.html` | All programmes |
 | `/programmes/sembang-sirah/` | `programmes/sembang-sirah/index.html` | Sembang Sirah: three sessions, packages, Google Form registration |
-| `/programmes/nisa-al-fajr/` | `programmes/nisa-al-fajr/index.html` | Nisa' Al-Fajr: country selector, editions, night flow, verses, registration form |
+| `/programmes/nisa-al-fajr/` | `programmes/nisa-al-fajr/index.html` | Nisa' Al-Fajr: two programmes (Tilawah Bersama, Qiyam), how it works, offline qiyam nights by country, night flow, verses, one join form, FAQ |
 | `/journeys/` | `journeys/index.html` | All journeys |
 | `/journeys/journey-with-purpose/` | `journeys/journey-with-purpose/index.html` | The original Journey with Purpose page (itinerary, documents, payment, registration) |
 | `/shop/` | `shop/index.html` | "New collection coming soon" (no products, no checkout) |
@@ -107,7 +107,7 @@ To test date-dependent content, add `?now=2027-01-16T12:00:00%2B08:00` to a page
 
 - **`doPost`** routes on `action`:
   - **no `action`** (or `register_journey`): the Journey with Purpose registration. The request format is unchanged, so the Journey page works as before.
-  - **`register_event`**: Nisa' Al-Fajr registration or interest.
+  - **`register_event`**: Nisa' Al-Fajr sign-up (programme, online/offline, location), with an optional offline qiyam night (registration or interest).
   - **anything else**: `{ ok: false, error: 'Unknown request.' }`.
 - **`doGet?action=info`**: seat count and payment QR for the Journey page (unchanged).
 - **Sheet menu "✦ Sirah Academy"**: verify payment and send receipt, quick confirm, invoice on request, resend receipt, open WhatsApp (all preserved), plus:
@@ -149,7 +149,7 @@ The web app URL is public by design (it is in the page source). It is not a secr
 | Tab | Logical name | Written by | Notes |
 |---|---|---|---|
 | `Pendaftaran` | REGISTRATIONS + PAYMENTS (Journey) | Journey form; payment verification menu | Existing tab, columns unchanged. Columns whose key starts with `_` (status, verified amount, balance, payment history, receipt and invoice numbers and PDFs, file links, notes) are written only by the script. |
-| `Event Registrations` | EVENT_REGISTRATIONS | Nisa' Al-Fajr form | Created automatically. Columns: Record ID (UUID), Reference (`NAF-MY-0001`, `NAF-EG-0001`, `NAF-TR-0001`), Submitted at, Programme, Country, Edition ID, Edition, Edition dates, Venue, Type (Registration or Interest), Status, Full name, Email, WhatsApp, Participants, Consent, Consent version, Source page, Admin notes, Updated at. |
+| `Event Registrations` | EVENT_REGISTRATIONS | Nisa' Al-Fajr form | Created automatically. Columns: Record ID (UUID), Reference (`NAF-MY-0001`, `NAF-EG-0001`, `NAF-TR-0001`, `NAF-INT-0001` for other countries), Submitted at, Programme, Track (Tilawah Bersama / Qiyam / both), Join mode (Online / Offline / Either), Country, State / city, Edition ID, Edition, Edition dates, Venue (the last four only when an offline qiyam night was chosen), Type (Sign-up, Registration or Interest), Status, Full name, Email, WhatsApp, Consent, Consent version, Source page, Admin notes, Updated at. |
 | `ADMIN_LOG` | ADMIN_LOG | Script | Payment verifications, invoices, resent receipts, setup actions. |
 
 **Event statuses:** New, Interest registered, Contacted, Confirmed, Waitlisted, Cancelled. Visitors can never set a status. A Cancelled row does not block the same person from registering again.
@@ -273,12 +273,13 @@ Confirm these before launch. The site shows them as "to be announced" or uses th
 3. **Nisa' Al-Fajr Malaysia Editions 2 and 3** (13–14 February, 20–21 March at MyDC Wangsa Maju): which year? What time? These are interest-only until confirmed.
 4. **Nisa' Al-Fajr Egypt** (31 Dec & 1 Jan; 8 & 9 Jan; 5 & 6 Mar): years, venues and times.
 5. **Nisa' Al-Fajr Türkiye:** dates and venues.
-6. ~~Nisa' Al-Fajr fees~~ **Resolved:** the programme is free, for Muslimah "young and young at heart" (Campus Edition). One registration covers every country and venue; it starts this Rejab. The site, the confirmation email and the programme card say so.
-7. **Capacity for Nisa' Al-Fajr editions:** none is shown.
-8. **Quran verses (Al-Isra 17:78–79).** The Arabic and English were transcribed from the poster. Please proofread them against a muṣḥaf.
-9. ~~Production domain~~ **Resolved:** `sirahacademy.com` (registered at Exabytes, DNS on Cloudflare since 28 Dec 2026) serves the site from the Cloudflare Worker `sirahacademy`, together with `www.sirahacademy.com`. The Vercel project stays as a fallback.
-10. **Social media links.** Only the handle @nabihahzakaria11 is shown; please supply the exact profile URLs.
-11. **Merchandise:** products, sizes, prices, stock and fulfilment, for when the shop launches.
+6. **Nisa' Al-Fajr groups:** the session time for online Tilawah Bersama, the Kejut Qiyam wake-up time, and the offline Tilawah venues are "to be announced" on the site. Add them to the page when decided.
+7. ~~Nisa' Al-Fajr fees~~ **Resolved:** the programme is free, for Muslimah "young and young at heart" (Campus Edition). One registration covers every country and venue; it starts this Rejab. The site, the confirmation email and the programme card say so.
+8. **Capacity for Nisa' Al-Fajr editions:** none is shown.
+9. **Quran verses (Al-Isra 17:78–79).** The Arabic and English were transcribed from the poster. Please proofread them against a muṣḥaf.
+10. ~~Production domain~~ **Resolved:** `sirahacademy.com` (registered at Exabytes, DNS on Cloudflare since 28 Dec 2026) serves the site from the Cloudflare Worker `sirahacademy`, together with `www.sirahacademy.com`. The Vercel project stays as a fallback.
+11. **Social media links.** Only the handle @nabihahzakaria11 is shown; please supply the exact profile URLs.
+12. **Merchandise:** products, sizes, prices, stock and fulfilment, for when the shop launches.
 
 ## Known limitations
 

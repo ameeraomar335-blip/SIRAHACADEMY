@@ -65,7 +65,7 @@ const tbc = (v, fallback = 'To be announced') => v ? esc(v) : `<span class="tbc"
 export function editionCard(ed, t) {
   const st = editionState(ed, t);
   const action = st.canRegister
-    ? `<button type="button" class="btn ${st.key === 'open' ? '' : 'ghost'} sm" data-pick-edition="${esc(ed.id)}">${st.key === 'open' ? 'Register for this edition' : 'Register interest'}<span class="visually-hidden">: ${esc(ed.country)} ${esc(ed.label)}</span></button>`
+    ? `<button type="button" class="btn ${st.key === 'open' ? '' : 'ghost'} sm" data-pick-edition="${esc(ed.id)}">${st.key === 'open' ? 'Join this night' : 'Register interest'}<span class="visually-hidden">: ${esc(ed.country)} ${esc(ed.label)}</span></button>`
     : '';
   const dateLine = ed.dateText ? esc(ed.dateText) + (ed.dateText && !ed.start ? ' <span class="tbc">(year to be confirmed)</span>' : '') : '<span class="tbc">To be announced</span>';
   return `<article class="edition ${st.key === 'completed' ? 'is-past' : ''}" aria-label="${esc(ed.country + ' ' + ed.label)}">
