@@ -42,19 +42,19 @@ export const PROGRAMMES = [
     kind: 'programme',
     url: '/programmes/sembang-sirah/',
     image: '/assets/images/programmes/covers/sembang-sirah.svg',
-    imageAlt: 'Illustration of an evening sirah circle: lanterns, an arched window with a crescent moon, an open book and a glass of tea',
+    imageAlt: 'Illustration of a night sirah circle: lanterns, an arched window with a crescent moon, an open book and a glass of tea',
     imagePosition: '50% 50%',
     tagline: 'Reclaim your heart · Prepare your soul · Live your Ramadan',
-    summary: 'A three-part evening series with Ustazah Nabihah Zakaria: stories of the Prophet ﷺ and the sahabah to prepare the heart for Ramadan.',
+    summary: 'A three-part night series with Ustazah Nabihah Zakaria: stories of the Prophet ﷺ and the sahabah to prepare the heart for Ramadan.',
     location: 'Komunal Cafe, Bukit Rimau, Shah Alam',
-    dateText: 'Dec 2026 – Feb 2027 · 3 evenings',
+    dateText: 'Dec 2026 – Feb 2027 · 3 nights',
     contact: 'sembang',
     // Plain-language "at a glance" facts (only facts already confirmed on the site).
-    plain: 'An evening sirah class at a café in Shah Alam: two hours of stories from the life of the Prophet ﷺ to prepare your heart for Ramadan.',
+    plain: 'A night sirah class at a café in Shah Alam: two hours of stories from the life of the Prophet ﷺ to prepare your heart for Ramadan.',
     glance: [
-      ['Format', '3 evening classes, 8–10 PM'],
+      ['Format', '3 night classes, 8–10 PM'],
       ['Where', 'Komunal Cafe, Bukit Rimau, Shah Alam'],
-      ['Group', '30 seats per class'],
+      ['Group', '30 spots each night'],
       ['Cost', 'RM89 per class · RM159 for Sessions 2 & 3']
     ],
     cta: 'Register for a class',
@@ -223,7 +223,7 @@ export const RAMADAN = { year: '1448H', expected: '2027-02-08T00:00:00+08:00', l
 
 // Answers map to programme `seeking` keys. Stored only on the visitor's device.
 export const PATH_OPTIONS = [
-  { key: 'learn', label: 'An evening class to learn the sirah', hint: 'Shah Alam · 2 hours' },
+  { key: 'learn', label: 'A night class to learn the sirah', hint: 'Shah Alam · 2 hours' },
   { key: 'worship', label: 'Read Quran & pray qiyam with other sisters', hint: 'Online or offline · free' },
   { key: 'travel', label: 'An umrah journey with meaning', hint: 'Egypt, Madinah & Makkah' }
 ];

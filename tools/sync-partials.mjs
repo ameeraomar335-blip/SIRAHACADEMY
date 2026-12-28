@@ -139,7 +139,7 @@ function jsonld(p) {
   let events = [];
   if (p.path === '/programmes/sembang-sirah/') {
     events = SEMBANG.sessions.map((s) => ({
-      '@type': 'Event', name: `Sembang Sirah · Session ${s.no}: ${s.title}`, description: `${s.title}: ${s.theme}. An evening sirah class with ${SPEAKER.name}.`,
+      '@type': 'Event', name: `Sembang Sirah · Session ${s.no}: ${s.title}`, description: `${s.title}: ${s.theme}. A night sirah class with ${SPEAKER.name}.`,
       startDate: s.start, endDate: s.end, eventStatus: 'https://schema.org/EventScheduled',
       eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
       location: { '@type': 'Place', name: 'Komunal Cafe', address: SEMBANG.venue },
