@@ -969,3 +969,11 @@ h1,h2,h3,h4{font-weight:700;letter-spacing:-.015em}
   .hero .btn-row{flex-direction:column;align-items:stretch}
   .hero .btn-row .btn{justify-content:center}
 }
+@media (max-width:560px){
+  .hero-speaker{grid-template-columns:92px 1fr}
+  .hs-arch{width:92px}
+  .hero-speaker figcaption span{font-size:.8rem;line-height:1.45}
+  .jwp-facts .btn-row{flex-direction:column;align-items:stretch}
+  .jwp-facts .btn-row{width:100%}
+  .jwp-facts .btn-row .btn{justify-content:center;width:100%}
+}
