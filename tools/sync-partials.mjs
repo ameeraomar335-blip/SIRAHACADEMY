@@ -50,7 +50,14 @@ function head(p) {
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
     `<link rel="stylesheet" href="${FONTS.base}">`,
     p.fonts === 'naf' ? `<link rel="stylesheet" href="${FONTS.naf}">` : '',
+    // Set before the first paint so motion-ready styles apply without a flash (motion.js does the rest).
+    '<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("has-motion")</script>',
     '<link rel="stylesheet" href="/assets/css/site.css">',
+    // Motion libraries (vendored, no CDN): GSAP + ScrollTrigger for scroll animation, Lenis for smooth scrolling.
+    // Classic deferred scripts run before the deferred site.js module, in document order.
+    '<script defer src="/assets/vendor/gsap.min.js"></script>',
+    '<script defer src="/assets/vendor/ScrollTrigger.min.js"></script>',
+    '<script defer src="/assets/vendor/lenis.min.js"></script>',
     '<script type="module" src="/assets/js/site.js"></script>'
   ].filter(Boolean).join('\n');
 }

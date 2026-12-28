@@ -87,7 +87,7 @@ Most content lives in [assets/js/data/programmes.js](assets/js/data/programmes.j
 ### Programme covers and motion
 
 - **Covers:** each programme card (and the home page arches) uses an illustrated, gently animated SVG in `assets/images/programmes/covers/`. They contain no faces or event details, so they never go out of date. The official posters stay on each programme's own page. To use a photo instead, change `image` and `imageAlt` in `programmes.js`.
-- **Motion** (`assets/js/site.js` and the "motion v3" block in `site.css`): hero entrance, staggered fade-up on scroll, header shadow and gold reading-progress bar, arches that lean towards the mouse, card and button shine, route connectors, and a count-up on the Ramadan countdown. Everything is switched off for visitors whose device asks for reduced motion.
+- **Motion** ([assets/js/motion.js](assets/js/motion.js), hero timeline in `assets/js/pages/home.js`, the "HOME HERO v4" and "SITE-WIDE MOTION" blocks in `site.css`): built on GSAP 3 + ScrollTrigger (free standard licence) and Lenis smooth scroll (MIT), vendored in `assets/vendor/` so no outside requests are made. The home hero is pinned and scrubbed from night to dawn; headings rise word by word; sections and cards fade up in batches; images drift with a light parallax; buttons are magnetic and cards tilt (mouse only); the marquee follows scroll speed; the header hides when scrolling down; pages cross-fade with View Transitions. Only transform and opacity are animated. With reduced motion, or if a vendor file fails to load, the site falls back to simple CSS fades.
 
 ### Personalisation
 

@@ -1,5 +1,6 @@
 /** Shared behaviour for every Sirah Academy page: mobile menu, reveal-on-scroll, motion, footer year. */
 import { $, $$ } from './lib/util.js';
+import { motionOn, refreshMotion } from './motion.js';
 
 /* mobile navigation */
 const toggle = $('.nav-toggle'), nav = $('#site-nav');
@@ -15,11 +16,13 @@ if (toggle && nav) {
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* reveal: only elements still below the fold are hidden, so nothing flashes on load */
-const io = (!reduce && 'IntersectionObserver' in window) ? new IntersectionObserver((es) => es.forEach((e) => {
+// Fallback only: when GSAP motion is on (motion.js), it reveals content instead.
+const io = (!reduce && !motionOn && 'IntersectionObserver' in window) ? new IntersectionObserver((es) => es.forEach((e) => {
   if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
 }), { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }) : null;
 
 export function observeReveals(root = document) {
+  if (motionOn) { refreshMotion(root); return; }
   if (!io) return;
   $$('.reveal:not([data-rv])', root).forEach((el) => {
     el.dataset.rv = '';
@@ -41,12 +44,12 @@ function tagReveals() {
 }
 tagReveals();
 // Programme cards and event lists are rendered by page scripts after load: tag them as they appear.
-if (io && 'MutationObserver' in window) {
+if ((io || motionOn) && 'MutationObserver' in window) {
   let queued = false;
   new MutationObserver(() => {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(() => { queued = false; tagReveals(); });
+    requestAnimationFrame(() => { queued = false; motionOn ? refreshMotion() : tagReveals(); });
   }).observe($('main') || document.body, { childList: true, subtree: true });
 }
 
@@ -66,18 +69,6 @@ if (header) {
   };
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
   onScroll();
-}
-
-/* hero arches lean gently towards the pointer (mouse or trackpad only) */
-const art = $('.hero-art');
-if (art && !reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-  const hero = art.closest('section') || art;
-  hero.addEventListener('pointermove', (e) => {
-    const r = hero.getBoundingClientRect();
-    art.style.setProperty('--mx', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
-    art.style.setProperty('--my', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
-  });
-  hero.addEventListener('pointerleave', () => { art.style.setProperty('--mx', '0'); art.style.setProperty('--my', '0'); });
 }
 
 /** Counts a number up from 0 the first time it scrolls into view. */

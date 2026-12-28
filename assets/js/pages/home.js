@@ -4,6 +4,7 @@ import { programmeCard, eventRow } from '../components/cards.js';
 import { upcomingEvents, nextFor, ramadanCountdown } from '../lib/schedule.js';
 import { getPref, setPref, clearPref, getName } from '../lib/prefs.js';
 import { observeReveals, countUp } from '../site.js';
+import { motionOn } from '../motion.js';
 
 /* Links shared before the move (e.g. …vercel.app/#register) pointed at sections of the
    old single-page travel site. Forward those anchors to the Journey page. */
@@ -108,40 +109,49 @@ observeReveals();
 
 /* ---------- hero: night sky that turns to Fajr as you scroll ---------- */
 (() => {
-  const stage = $('#hero-stage'), pin = $('#hero-pin'), stars = $('#stars');
-  if (!stage || !pin) return;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Stars: placed once, in the upper sky, each with its own twinkle rhythm.
-  const n = innerWidth < 600 ? 55 : 110;
-  let html = '';
-  for (let i = 0; i < n; i++) {
-    const s = Math.random() < 0.85 ? 1 + Math.random() * 1.4 : 2.4 + Math.random();
-    html += `<i style="left:${(Math.random() * 100).toFixed(2)}%;top:${(Math.random() * 62).toFixed(2)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;--t:${(2.5 + Math.random() * 4).toFixed(1)}s;--d:-${(Math.random() * 5).toFixed(1)}s"></i>`;
-  }
-  stars.innerHTML = html;
-  if (still) return;
+  const stage = $('#hero-stage');
+  if (!stage) return;
 
-  // Scroll progress through the pinned section: 0 = night, 1 = dawn.
-  let ticking = false;
-  const update = () => {
-    ticking = false;
-    const r = pin.getBoundingClientRect();
-    const span = Math.max(1, r.height - stage.offsetHeight);
-    const p = Math.min(1, Math.max(0, -r.top / span));
-    stage.style.setProperty('--p', p.toFixed(3));
-  };
-  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-  addEventListener('scroll', onScroll, { passive: true });
-  addEventListener('resize', onScroll);
-  update();
+  // Stars: three box-shadow layers (one element each) instead of a hundred twinkling elements.
+  const layers = $$('#stars .star-layer');
+  const per = innerWidth < 600 ? 22 : 45;
+  layers.forEach((layer, k) => {
+    const dots = [];
+    for (let i = 0; i < per; i++) {
+      const size = k === 2 ? 1.2 : Math.random() < 0.8 ? 0.4 : 0.9;
+      dots.push(`${(Math.random() * 100).toFixed(2)}vw ${(Math.random() * 60).toFixed(2)}vh 0 ${size}px rgba(255,246,236,${(0.55 + Math.random() * 0.45).toFixed(2)})`);
+    }
+    layer.style.boxShadow = dots.join(',');
+  });
 
-  // Desktop: the sky layers drift gently with the pointer.
+  if (!motionOn) return; // reduced motion or no GSAP: the CSS shows a still dusk scene
+  const gsap = window.gsap;
+  const q = (sel) => stage.querySelector(sel);
+
+  // Scroll: the stage is pinned while the night turns to dawn (scrubbed, so it follows the scroll exactly).
+  const tl = gsap.timeline({
+    defaults: { ease: 'none', duration: 1 },
+    scrollTrigger: { trigger: stage, start: 'top top', end: () => '+=' + Math.round(innerHeight * (innerWidth < 600 ? 0.8 : 1.1)), pin: true, scrub: 0.6, anticipatePin: 1, invalidateOnRefresh: true }
+  });
+  tl.to(q('.sky-dawn'), { opacity: 1 }, 0)
+    .to(q('.stars'), { opacity: 0, yPercent: -12 }, 0)
+    .to(q('.moon-wrap'), { yPercent: -160, opacity: 0 }, 0)
+    .to(q('.lanterns'), { yPercent: -30, opacity: 0.35 }, 0)
+    .fromTo(q('.sun'), { yPercent: 70, opacity: 0, scale: 0.85 }, { yPercent: 0, opacity: 1, scale: 1, duration: 0.85 }, 0.15)
+    .to(q('.horizon-glow'), { opacity: 1, duration: 0.8 }, 0.2)
+    .to(q('.skyline.far'), { yPercent: -6, opacity: 0.55 }, 0)
+    .to(q('.skyline.near'), { yPercent: -2 }, 0)
+    .to(q('.scroll-cue'), { opacity: 0, duration: 0.12 }, 0)
+    .to(q('.hero-copy'), { y: -80, opacity: 0, duration: 0.45, ease: 'power1.in' }, 0.02);
+
+  // Desktop: the sky layers drift gently with the pointer (quickTo keeps it to one smooth tween per layer).
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const drift = [['.stars', 14], ['.moon-wrap', 26], ['.skyline.far', 10], ['.skyline.near', 22], ['.lanterns', 18]]
+      .map(([sel, d]) => ({ x: gsap.quickTo(q(sel), 'x', { duration: 1.2, ease: 'power3.out' }), y: gsap.quickTo(q(sel), 'y', { duration: 1.2, ease: 'power3.out' }), d }));
     stage.addEventListener('pointermove', (e) => {
-      const r = stage.getBoundingClientRect();
-      stage.style.setProperty('--mx', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
-      stage.style.setProperty('--my', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+      const mx = e.clientX / innerWidth - 0.5, my = e.clientY / innerHeight - 0.5;
+      drift.forEach((l) => { l.x(-mx * l.d); l.y(-my * l.d * 0.6); });
     });
-    stage.addEventListener('pointerleave', () => { stage.style.setProperty('--mx', '0'); stage.style.setProperty('--my', '0'); });
+    stage.addEventListener('pointerleave', () => drift.forEach((l) => { l.x(0); l.y(0); }));
   }
 })();
