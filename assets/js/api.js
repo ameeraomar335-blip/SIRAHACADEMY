@@ -14,7 +14,7 @@
 export const API_CONFIG = {
   // Web App URL of the Google Apps Script deployment (public by design; not a secret).
   // The same URL is used by the Journey with Purpose page.
-  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzOf9_YyouBEmtOfXntOe9GY3vs-TLy7TfQkIXJ1DaFtRtCH4Tqfoi2J4qkm2SJqwRV/exec',
+  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbxZkc6JxAgGz5lqQSUbLFjX-2A0zQ_voISL-GV08HtD1441Ma47K5FClEPIrFGXfca_Jw/exec',
   TIMEOUT_MS: 30000
 };
 
