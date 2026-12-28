@@ -6,6 +6,7 @@
  *   - no `action` (or action "register_journey") → Journey with Purpose registration
  *     (unchanged request format used by the existing travel page)
  *   - action "register_event"                    → Nisa' Al-Fajr / lightweight event registration
+ *   - action "register_sembang"                  → Sembang Sirah registration (with payment slip)
  *   Anything else is rejected.
  * GET ?action=info → public seat count + payment QR (unchanged).
  *
@@ -23,8 +24,8 @@ const CONFIG = {
   FOLDER_ID: '',              // kosong = setup() cipta folder Drive baharu secara automatik
   FOLDER_NAME: 'Journey with Purpose - Registrations',
   QR_FILE_ID: '',            // ID fail gambar QR dalam Drive (lihat panduan). Kosong = tiada QR dipaparkan.
-  TOTAL_SEATS: 20,
-  PRICE: 13899,
+  TOTAL_SEATS: 10,
+  PRICE: 14499,
   DEPOSIT: 5000,
   REF_PREFIX: 'SS27-',
   ADMIN_EMAILS: 'sereneglobalsolution@gmail.com',
@@ -57,6 +58,12 @@ const CONFIG = {
   EVENT_NOTIFY_ADMIN: true,                 // notification email to ADMIN_EMAILS
   EVENT_WHATSAPP: '601149557037',           // official Sirah Academy WhatsApp (same as WHATSAPP)
   EVENT_CONSENT_VERSION: 'naf-consent-v2',
+
+  // ---- Sembang Sirah (paid evening classes) ----
+  SEMBANG_SHEET_NAME: 'Sembang Sirah',
+  SEMBANG_FOLDER_NAME: 'Sembang Sirah - Payment slips',
+  // The old Google Form responses sheet, read by importSembangFormResponses() (read-only).
+  SEMBANG_FORM_SHEET_ID: '1aAHhgvAE294yvHEM3jDUc7yPN39suMh_43mOwmbzNqk',
 
   // ---- Admin log ----
   ADMIN_LOG_SHEET: 'ADMIN_LOG',
@@ -289,6 +296,7 @@ function route_(data) {
   const action = data.action === undefined || data.action === null || data.action === '' ? 'register_journey' : String(data.action);
   if (action === 'register_journey') return submitRegistration(data);
   if (action === 'register_event') return registerEvent(data);
+  if (action === 'register_sembang') return registerSembang(data);
   return { ok: false, error: 'Unknown request.' };
 }
 
@@ -779,6 +787,352 @@ function sendEventAdmin_(r, ed) {
   sendMail_({ to: CONFIG.ADMIN_EMAILS, subject: r.programme + ' ' + r.type + ' ' + r.ref + ' · ' + r.fullName, htmlBody: html, name: 'Borang Sirah Academy' });
 }
 
+/* =====================================================================
+ *  SEMBANG SIRAH REGISTRATION (paid evening classes, physical or online)
+ *  { action: 'register_sembang', fields: { joinMode, package, sessions, fullName, email, phone,
+ *    occupation?, heardFrom?, hopes?, consent, website? }, files: { receipt }, meta?: { submissionId?, page? } }
+ *  → { ok: true, ref, amount, sessions, status, duplicate?, emailed }
+ *  The price is worked out here from the package, join mode and sessions; the visitor never sends it.
+ *  Keep SEMBANG_SESSIONS / SEMBANG_PRICES / SEMBANG_BUNDLE identical to SEMBANG in assets/js/data/programmes.js.
+ * ===================================================================== */
+const SEMBANG_SESSIONS = [
+  { id: 'SS-1', no: 1, date: '4 December 2026', title: 'Reclaim Your Heart', start: '2026-12-04T20:00:00+08:00' },
+  { id: 'SS-2', no: 2, date: '15 January 2027', title: 'Prepare Your Soul', start: '2027-01-15T20:00:00+08:00' },
+  { id: 'SS-3', no: 3, date: '13 February 2027', title: 'Live Your Ramadan', start: '2027-02-13T20:00:00+08:00' }
+];
+const SEMBANG_JOIN_MODES = ['Physical', 'Online'];
+const SEMBANG_PRICES = { Physical: { bundle: 159, single: 89 }, Online: { bundle: 129, single: 69 } };
+const SEMBANG_BUNDLE = { sessions: ['SS-2', 'SS-3'], until: '2027-01-15T20:00:00+08:00' };
+const SEMBANG_PACKAGE_NAMES = { 'BUNDLE-2': '2-session bundle (Sessions 2 & 3)', SINGLE: 'Single class' };
+const SEMBANG_HEARD = ['Instagram', 'TikTok', 'Facebook', 'Telegram', 'Threads', 'Friends / Family', 'Other'];
+const SEMBANG_FIELD_RULES = {
+  joinMode:   { req: true, oneOf: SEMBANG_JOIN_MODES },
+  package:    { req: true, oneOf: ['BUNDLE-2', 'SINGLE'] },
+  sessions:   { max: 20, re: /^SS-[1-3](,SS-[1-3]){0,2}$/ },
+  fullName:   { req: true, max: 100, min: 2 },
+  email:      { req: true, email: true },
+  phone:      { req: true, phone: true },
+  occupation: { max: 120 },
+  heardFrom:  { oneOf: SEMBANG_HEARD },
+  hopes:      { max: 1000 },
+  consent:    { req: true, bool: true }
+};
+const SEMBANG_STATUSES = ['Pending check', 'Imported from form', 'Payment verified', 'Cancelled'];
+const SEMBANG_COLUMNS = [
+  ['Reference', 'ref'],
+  ['Submitted at', 'submittedAt'],
+  ['Channel', 'channel'],
+  ['Status', 'status'],
+  ['Full name', 'fullName'],
+  ['WhatsApp', 'phone'],
+  ['Email', 'email'],
+  ['Occupation / institution', 'occupation'],
+  ['Heard about us', 'heardFrom'],
+  ['Join mode', 'joinMode'],
+  ['Package', 'packageName'],
+  ['Sessions', 'sessionsText'],
+  ['Amount (RM)', 'amount'],
+  ['Payment slip', 'slip'],
+  ['Hoodie size', 'hoodie'],
+  ['Hopes', 'hopes'],
+  ['Consent', 'consent'],
+  ['Admin notes', 'adminNotes'],
+  ['Record ID', 'recordId'],
+  ['Import key', 'importKey'],
+  ['Updated at', 'updatedAt']
+];
+
+function registerSembang(payload) {
+  try {
+    return registerSembang_(payload);
+  } catch (err) {
+    return { ok: false, error: publicMessage_(err) };
+  }
+}
+
+function sembangSessionsText_(ids) {
+  return ids.map(id => { const s = SEMBANG_SESSIONS.filter(x => x.id === id)[0]; return 'Session ' + s.no + ' · ' + s.date + ' · ' + s.title; }).join('\n');
+}
+
+/** Works out sessions and price from the visitor's choice. Throws a PublicError when the choice is not allowed. */
+function sembangQuote_(f, now) {
+  const prices = SEMBANG_PRICES[f.joinMode];
+  let ids;
+  if (f.package === 'BUNDLE-2') {
+    if (now >= Date.parse(SEMBANG_BUNDLE.until)) throw new PublicError('The 2-session bundle has closed. Please choose single classes.');
+    ids = SEMBANG_BUNDLE.sessions.slice();
+  } else {
+    ids = String(f.sessions || '').split(',').filter(Boolean);
+    if (!ids.length) throw new PublicError('Please choose at least one session.');
+    if (ids.some((id, i) => ids.indexOf(id) !== i)) throw new PublicError('Please check these details: sessions');
+  }
+  ids.sort();
+  ids.forEach(id => {
+    const s = SEMBANG_SESSIONS.filter(x => x.id === id)[0];
+    if (!s) throw new PublicError('Please check these details: sessions');
+    if (now >= Date.parse(s.start)) throw new PublicError('Registration for Session ' + s.no + ' (' + s.title + ') has closed.');
+  });
+  const amount = f.package === 'BUNDLE-2' ? prices.bundle : prices.single * ids.length;
+  return { ids: ids, amount: amount };
+}
+
+function registerSembang_(payload) {
+  if (!payload || typeof payload !== 'object') throw new PublicError('Invalid request.');
+  checkHoneypot_(payload.fields);
+  const f = validateFields_(payload.fields, SEMBANG_FIELD_RULES, { extra: [HONEYPOT_FIELD] });
+  const files = payload.files || {};
+  if (typeof files !== 'object' || Array.isArray(files) || Object.keys(files).some(k => k !== 'receipt')) throw new PublicError('Unexpected file in request.');
+  if (!files.receipt) throw new PublicError('Please upload your payment slip.');
+
+  const q = sembangQuote_(f, Date.now());
+  const slip = decodeUpload_('receipt', files.receipt);   // verified before anything is written
+
+  const email = f.email.toLowerCase();
+  const meta = payload.meta || {};
+  const subKey = submissionKey_(meta);
+  const prior = recallSubmission_(subKey);
+  if (prior && prior.ref) return Object.assign({}, prior, { duplicate: true });
+
+  rateLimit_('sembang', CONFIG.RATE_JOURNEY_PER_10MIN, 600);
+  rateLimit_('sembang-email:' + hash_(email), CONFIG.RATE_PER_EMAIL_PER_HOUR, 3600);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = getSembangSheet_();
+    const sessionsText = sembangSessionsText_(q.ids);
+
+    // Same person (email + name), same sessions, not cancelled → return the first reference.
+    const existing = findSembangRegistration_(sh, email, f.fullName, sessionsText);
+    if (existing) {
+      const dup = { ok: true, ref: existing.ref, amount: existing.amount, status: existing.status, duplicate: true, emailed: false };
+      rememberSubmission_(subKey, dup);
+      return dup;
+    }
+
+    const ref = nextSembangRef_(sh);
+    const ext = slip.type === 'application/pdf' ? '.pdf' : slip.type === 'image/png' ? '.png' : slip.type === 'image/webp' ? '.webp' : '.jpg';
+    const file = makePrivate_(sembangFolder_().createFile(Utilities.newBlob(slip.bytes, slip.type, ref + ' - ' + safeName_(f.fullName) + ' - Payment slip' + ext)));
+    const now = new Date();
+    const record = {
+      ref: ref, submittedAt: now, channel: 'Website', status: 'Pending check',
+      fullName: f.fullName, phone: f.phone, email: email, occupation: f.occupation, heardFrom: f.heardFrom,
+      joinMode: f.joinMode, packageName: SEMBANG_PACKAGE_NAMES[f.package] + ' · ' + f.joinMode.toLowerCase(),
+      sessionsText: sessionsText, amount: q.amount, slip: file.getUrl(), hoodie: '', hopes: f.hopes,
+      consent: 'Yes', adminNotes: '', recordId: Utilities.getUuid(), importKey: '', updatedAt: now
+    };
+    writeSembangRow_(sh, record);
+
+    let emailed = false;
+    try { sendSembangConfirmation_(record); emailed = true; } catch (e) { console.warn('Sembang email failed for ' + ref + ': ' + (e && e.message)); }
+    try { if (CONFIG.ADMIN_EMAILS) sendSembangAdmin_(record); } catch (e) { console.warn('Sembang admin email failed for ' + ref + ': ' + (e && e.message)); }
+
+    const result = { ok: true, ref: ref, amount: q.amount, sessions: q.ids, status: record.status, emailed: emailed };
+    rememberSubmission_(subKey, result);
+    return result;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function semCol_(key) { return SEMBANG_COLUMNS.findIndex(c => c[1] === key) + 1; }
+
+function writeSembangRow_(sh, record) {
+  const row = sh.getLastRow() + 1;
+  const vals = SEMBANG_COLUMNS.map(([, k]) => (record[k] instanceof Date || typeof record[k] === 'number') ? record[k] : clean_(record[k]));
+  sh.getRange(row, 1, 1, SEMBANG_COLUMNS.length).setNumberFormat('@');
+  sh.getRange(row, 1, 1, SEMBANG_COLUMNS.length).setValues([vals]);
+  sh.getRange(row, semCol_('submittedAt')).setNumberFormat('dd/mm/yyyy hh:mm');
+  sh.getRange(row, semCol_('updatedAt')).setNumberFormat('dd/mm/yyyy hh:mm');
+  sh.getRange(row, semCol_('amount')).setNumberFormat('#,##0');
+  SpreadsheetApp.flush();
+}
+
+function getSembangSheet_() {
+  const ss = SpreadsheetApp.openById(sheetId_());
+  let sh = ss.getSheetByName(CONFIG.SEMBANG_SHEET_NAME);
+  const headers = SEMBANG_COLUMNS.map(c => c[0]);
+  if (!sh) {
+    sh = ss.insertSheet(CONFIG.SEMBANG_SHEET_NAME);
+    sh.getRange(1, 1, 1, headers.length).setValues([headers])
+      .setFontWeight('bold').setBackground('#5E1226').setFontColor('#FFF6EF').setVerticalAlignment('middle');
+    sh.setFrozenRows(1);
+    sh.setFrozenColumns(1);
+    sh.setRowHeight(1, 34);
+    sh.setColumnWidths(1, headers.length, 150);
+    const rule = SpreadsheetApp.newDataValidation().requireValueInList(SEMBANG_STATUSES, true).setAllowInvalid(false).build();
+    sh.getRange(2, semCol_('status'), 999, 1).setDataValidation(rule);
+  } else if (sh.getLastColumn() < headers.length || sh.getRange(1, 1, 1, headers.length).getValues()[0].some((h, i) => h !== headers[i])) {
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold').setBackground('#5E1226').setFontColor('#FFF6EF');
+  }
+  return sh;
+}
+
+function findSembangRegistration_(sh, email, fullName, sessionsText) {
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return null;
+  const data = sh.getRange(2, 1, n, SEMBANG_COLUMNS.length).getValues();
+  const ci = k => semCol_(k) - 1;
+  const name = String(fullName).trim().toLowerCase();
+  for (let i = 0; i < data.length; i++) {
+    const r = data[i];
+    if (String(r[ci('email')]).toLowerCase() === email && String(r[ci('fullName')]).trim().toLowerCase() === name &&
+        String(r[ci('sessionsText')]) === sessionsText && r[ci('status')] !== 'Cancelled') {
+      return { ref: r[ci('ref')], amount: r[ci('amount')], status: r[ci('status')] };
+    }
+  }
+  return null;
+}
+
+/** Next "SEM-0001" style reference. Must be called while holding the script lock. */
+function nextSembangRef_(sh) {
+  const prefix = 'SEM-';
+  const props = PropertiesService.getScriptProperties();
+  let max = Number(props.getProperty('SEQ_' + prefix) || 0);
+  const n = sh.getLastRow() - 1;
+  if (n > 0) sh.getRange(2, semCol_('ref'), n, 1).getValues().forEach(([r]) => {
+    const s = String(r);
+    if (s.indexOf(prefix) === 0) max = Math.max(max, Number(s.slice(prefix.length)) || 0);
+  });
+  props.setProperty('SEQ_' + prefix, String(max + 1));
+  return prefix + String(max + 1).padStart(4, '0');
+}
+
+/** Private Drive folder for Sembang Sirah payment slips (separate from the travel documents). */
+function sembangFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('SEM_FOLDER_ID');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const f = DriveApp.createFolder(CONFIG.SEMBANG_FOLDER_NAME);
+  props.setProperty('SEM_FOLDER_ID', f.getId());
+  return f;
+}
+
+function sendSembangConfirmation_(r) {
+  const wa = 'https://wa.me/' + CONFIG.WHATSAPP;
+  const html =
+    '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;background:#FBF5EE;border:1px solid #D9B76E;border-radius:18px;overflow:hidden">' +
+    '<div style="background:#5E1226;color:#FFF4E8;padding:26px;text-align:center">' +
+    '<div style="letter-spacing:4px;font-size:12px;color:#D9B76E">SIRAH ACADEMY</div>' +
+    '<div style="font-size:28px;margin-top:6px;font-weight:bold">Sembang Sirah</div></div>' +
+    '<div style="padding:26px;color:#3B2A2C;font-size:15px;line-height:1.6">' +
+    '<p>Assalamualaikum ' + esc_(r.fullName) + ',</p>' +
+    '<p>Thank you for registering. We have received your details and your payment slip. Our team will check the payment and confirm your place on WhatsApp.</p>' +
+    '<p style="text-align:center;margin:22px 0"><span style="border:1px dashed #B8893B;border-radius:10px;padding:10px 18px;letter-spacing:2px;color:#5E1226;font-weight:bold">Reference: ' + esc_(r.ref) + '</span></p>' +
+    '<table style="width:100%;font-size:14px;border-collapse:collapse">' +
+    row_('Package', r.packageName) + row_('Sessions', r.sessionsText.replace(/\n/g, ' / ')) + row_('Amount', 'RM ' + r.amount) +
+    row_('Join', r.joinMode === 'Online' ? 'Online (the link will be shared before the class)' : 'At Komunal Cafe, Bukit Rimau, Shah Alam · 8.00 PM – 10.00 PM') + '</table>' +
+    '<p>Questions? Message Ameera on <a href="' + wa + '" style="color:#5E1226">WhatsApp</a>.</p>' +
+    '<p>— The Sirah Academy team</p></div></div>';
+  sendMail_({ to: r.email, subject: 'Sembang Sirah registration received · ' + r.ref, htmlBody: html, name: 'Sirah Academy' });
+}
+
+function sendSembangAdmin_(r) {
+  const html = '<div style="font-family:Arial,sans-serif;font-size:14px">' +
+    '<h2 style="color:#5E1226">Sembang Sirah: ' + esc_(r.ref) + '</h2><table style="border-collapse:collapse">' +
+    row_('Nama', r.fullName) + row_('WhatsApp', r.phone) + row_('E-mel', r.email) + row_('Cara', r.joinMode) +
+    row_('Pakej', r.packageName) + row_('Sesi', r.sessionsText.replace(/\n/g, ' / ')) + row_('Jumlah', 'RM ' + r.amount) + '</table>' +
+    '<p><a href="' + esc_(r.slip) + '">Lihat slip bayaran</a> · <a href="https://docs.google.com/spreadsheets/d/' + sheetId_() + '">Buka Sheet</a> (tab "' + esc_(CONFIG.SEMBANG_SHEET_NAME) + '")</p></div>';
+  sendMail_({ to: CONFIG.ADMIN_EMAILS, subject: 'Sembang Sirah ' + r.ref + ' · ' + r.fullName + ' · RM ' + r.amount, htmlBody: html, name: 'Borang Sirah Academy' });
+}
+
+/* ---------- Import the old Google Form responses (run from the Sheet menu; safe to run again) ---------- */
+
+const SEMBANG_FORM_PACKAGES = [
+  // [text in the old form starts with, package name, price, per class?]
+  ['Package A', '3 classes · physical (Package A, with hoodie)', 250, false],
+  ['Package B', 'Single class · physical (Package B)', 89, true],
+  ['Package C', '3 classes · online (Package C)', 199, false],
+  ['Package D', 'Single class · online (Package D)', 69, true]
+];
+
+function sembangFormSessions_(text) {
+  const t = String(text || '');
+  if (/all three/i.test(t)) return ['SS-1', 'SS-2', 'SS-3'];
+  return SEMBANG_SESSIONS.filter(s => t.indexOf(s.date) > -1).map(s => s.id);
+}
+
+/**
+ * Copies every response from the old Google Form sheet (CONFIG.SEMBANG_FORM_SHEET_ID) into the
+ * "Sembang Sirah" tab. Rows already imported (same Import key) are skipped, so it can be run again
+ * to pick up late responses. No emails are sent. Returns { added, skipped, flagged }.
+ */
+function importSembangFormResponses() {
+  let src;
+  try {
+    const ss = SpreadsheetApp.openById(CONFIG.SEMBANG_FORM_SHEET_ID);
+    src = ss.getSheetByName('Form Responses 1') || ss.getSheets()[0];
+  } catch (e) {
+    throw new Error('Tidak dapat buka Sheet borang lama. Pastikan akaun pemilik skrip ini boleh membuka fail tersebut (kongsi sebagai Viewer). ' + (e && e.message));
+  }
+  const values = src.getDataRange().getValues();
+  if (values.length < 2) return { added: 0, skipped: 0, flagged: 0 };
+  const head = values[0].map(h => String(h).trim().toLowerCase());
+  const col = prefix => head.findIndex(h => h.indexOf(prefix) === 0);
+  const C = {
+    ts: col('timestamp'), name: col('full name'), phone: col('contact number'), email: col('email'), occ: col('occupation'),
+    heard: col('how did you hear'), sessions: col('which session'), pkg: col('which package'), hoodie: col('if you choose package a'),
+    slip: col('payment upload'), hopes: col('what do you look forward'), mode: col('will you be attending')
+  };
+  if (C.ts < 0 || C.name < 0 || C.pkg < 0) throw new Error('Tajuk lajur borang lama tidak dikenali. Tiada apa-apa diimport.');
+  const get = (r, k) => (C[k] < 0 ? '' : r[C[k]]);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = getSembangSheet_();
+    const n = sh.getLastRow() - 1;
+    const have = {};
+    if (n > 0) sh.getRange(2, semCol_('importKey'), n, 1).getValues().forEach(([k]) => { if (k) have[k] = true; });
+
+    const rows = values.slice(1).filter(r => String(get(r, 'name')).trim())
+      .sort((a, b) => new Date(get(a, 'ts')) - new Date(get(b, 'ts')));
+    let added = 0, skipped = 0, flagged = 0;
+    rows.forEach(r => {
+      const ts = get(r, 'ts');
+      const when = ts instanceof Date ? ts : new Date(ts);
+      const emailRaw = String(get(r, 'email')).trim();
+      const key = 'FORM|' + (isNaN(when) ? String(ts) : when.toISOString()) + '|' + emailRaw.toLowerCase() + '|' + String(get(r, 'name')).trim().toLowerCase();
+      if (have[key]) { skipped++; return; }
+      const pkgText = String(get(r, 'pkg')).trim();
+      const pkg = SEMBANG_FORM_PACKAGES.filter(p => pkgText.indexOf(p[0]) === 0)[0];
+      const ids = sembangFormSessions_(get(r, 'sessions'));
+      const modeRaw = String(get(r, 'mode')).trim().toLowerCase();
+      const notes = [];
+      const emailOk = EMAIL_RE.test(emailRaw);
+      if (!emailOk) notes.push('Email in the form does not look like an email address.');
+      if (!pkg) notes.push('Package not recognised: ' + pkgText);
+      if (!ids.length) notes.push('Sessions not recognised: ' + get(r, 'sessions'));
+      if (notes.length) flagged++;
+      const amount = pkg ? (pkg[3] ? pkg[2] * Math.max(1, ids.length) : pkg[2]) : '';
+      writeSembangRow_(sh, {
+        ref: nextSembangRef_(sh), submittedAt: isNaN(when) ? String(ts) : when, channel: 'Google Form', status: 'Imported from form',
+        fullName: String(get(r, 'name')).trim(), phone: String(get(r, 'phone')).trim(), email: emailOk ? emailRaw.toLowerCase() : emailRaw,
+        occupation: String(get(r, 'occ')).trim(), heardFrom: String(get(r, 'heard')).trim(),
+        joinMode: modeRaw === 'online' ? 'Online' : modeRaw === 'physical' ? 'Physical' : String(get(r, 'mode')).trim(),
+        packageName: pkg ? pkg[1] : pkgText, sessionsText: ids.length ? sembangSessionsText_(ids) : String(get(r, 'sessions')),
+        amount: amount, slip: String(get(r, 'slip')).trim(), hoodie: String(get(r, 'hoodie')).trim(), hopes: String(get(r, 'hopes')).trim(),
+        consent: 'Google Form', adminNotes: notes.join(' '), recordId: Utilities.getUuid(), importKey: key, updatedAt: new Date()
+      });
+      have[key] = true;
+      added++;
+    });
+    logAdmin_('Imported Sembang Sirah Google Form responses', '', added + ' added, ' + skipped + ' already there, ' + flagged + ' flagged');
+    return { added: added, skipped: skipped, flagged: flagged };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Sheet menu wrapper for the import. */
+function importSembangFormMenu() {
+  const ui = SpreadsheetApp.getUi();
+  try {
+    const r = importSembangFormResponses();
+    ui.alert('Import selesai.\n\nDitambah: ' + r.added + '\nSudah ada (dilangkau): ' + r.skipped + '\nPerlu disemak (lihat "Admin notes"): ' + r.flagged);
+  } catch (e) { ui.alert(e.message); }
+}
+
 /* ---------------- Admin log ---------------- */
 
 /** Appends an audit row to ADMIN_LOG. Never throws (must not break the admin workflow). */
@@ -960,6 +1314,8 @@ function setup() {
   Logger.log('Maklumat awam: ' + JSON.stringify(getPublicInfo()).slice(0, 200));
   getEventSheet_();
   Logger.log('Tab acara sedia: ' + CONFIG.EVENT_SHEET_NAME);
+  getSembangSheet_();
+  Logger.log('Tab Sembang Sirah sedia: ' + CONFIG.SEMBANG_SHEET_NAME + ' | Folder slip: ' + sembangFolder_().getUrl());
   Logger.log(driveSharingReport_());
 }
 
@@ -991,6 +1347,8 @@ function onOpen() {
     .addSubMenu(SpreadsheetApp.getUi().createMenu("Nisa' Al-Fajr / acara")
       .addItem('Ringkasan ikut edisi', 'eventSummary')
       .addItem('Tapis ikut negara / edisi (buka penapis)', 'eventFilter'))
+    .addSubMenu(SpreadsheetApp.getUi().createMenu('Sembang Sirah')
+      .addItem('Import pendaftaran dari Google Form lama', 'importSembangFormMenu'))
     .addSubMenu(SpreadsheetApp.getUi().createMenu('Keselamatan')
       .addItem('Sediakan tab & lindungi lajur dalaman', 'setupAdminTabs')
       .addItem('Semak perkongsian folder Drive', 'auditDriveSharing'))

@@ -106,8 +106,8 @@ export const PROGRAMMES = [
     glance: [
       ['Format', 'Group umrah via Egypt · 10 days, 9 nights'],
       ['When', '1 – 10 February 2027'],
-      ['Group', 'Only 20 travellers'],
-      ['Cost', 'RM13,899 · RM5,000 deposit to book']
+      ['Group', 'Only 10 travellers'],
+      ['Cost', 'RM14,499 · RM5,000 deposit to book']
     ],
     cta: 'See the journey',
     seeking: ['travel']
@@ -202,7 +202,7 @@ export const JOURNEY = {
   regClose: '2027-01-09T23:59:59+08:00',
   dateText: '1 – 10 February 2027',
   where: 'Cairo · Madinah · Makkah (departing KLIA)',
-  price: 'RM13,899', deposit: 'RM5,000', balanceDue: '10 January 2027', seats: 20,
+  price: 'RM14,499', deposit: 'RM5,000', balanceDue: '10 January 2027', seats: 10,
   route: [
     { place: 'Cairo', days: 'Days 1–4', text: 'Arrive in Egypt, Giza and the Nile, a Gift for Gaza humanitarian day, and Islamic Cairo in the footsteps of Salahuddin and Imam Shafi\'i.' },
     { place: 'Madinah', days: 'Days 5–6', text: 'Salam to the Prophet ﷺ at Masjid an-Nabawi, then Uhud and Quba.' },

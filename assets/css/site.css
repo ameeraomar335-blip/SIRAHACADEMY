@@ -925,3 +925,7 @@ h1,h2,h3,h4{font-weight:700;letter-spacing:-.015em}
 .speaker-card p.cred{margin-top:10px;font-size:.82rem;line-height:1.5;color:rgba(255,246,236,.72)}
 .portrait-arch img{width:100%}
 .creds + p{margin-top:14px}
+
+/* NAF hero: Arabic name sits above the title, aligned to its left edge */
+.prog-hero .title-stack{display:flex;flex-direction:column;width:fit-content;max-width:100%}
+.prog-hero .title-stack .arabic-name{align-self:flex-start;text-align:left;font-size:clamp(2.3rem,4.4vw,3.1rem);line-height:1.5;margin:0 0 16px}

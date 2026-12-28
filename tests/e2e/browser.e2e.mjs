@@ -112,7 +112,7 @@ await t('W1 all pages load (200) with no JS errors, no broken images, no unexpec
 await t('W2 homepage hero: brand, headline and both CTAs', async () => {
   const p = await open('/');
   const h = await text(p, '.hero');
-  ok(/SIRAH ACADEMY/i.test(h), 'brand');
+  ok(/SIRAH ACADEMY/i.test(await text(p, '.brand')) && !/SIRAH ACADEMY/i.test(h.replace(/About Sirah Academy/i, '')), 'brand in the navbar, not repeated in the hero');
   ok(h.includes('Every journey begins with a heart that seeks.'), 'headline');
   const ctas = await p.$$eval('.hero a.btn', as => as.map(a => [a.textContent.trim(), a.getAttribute('href')]));
   ok(ctas.some(([l, h]) => /Explore Programmes/i.test(l) && h === '/programmes/'), 'Explore Programmes CTA ' + JSON.stringify(ctas));
@@ -362,7 +362,7 @@ await t('W16 Journey page: legacy draft deleted on load, nothing saved while typ
   ok(/submit the form in one session/.test(await p.evaluate(() => document.body.innerText)), 'notice shown');
   ok(/Journey with/i.test(await text(p, 'h1')), 'hero intact');
   ok(await p.$('a[href="/"]'), 'link back to Sirah Academy');
-  ok(/RM13,899/.test(await text(p, '#hero')) && /RM5,000 deposit/.test(await text(p, '#hero')), 'price in the hero');
+  ok(/RM14,499/.test(await text(p, '#hero')) && /RM5,000 deposit/.test(await text(p, '#hero')), 'price in the hero');
   await p.close();
   // Second visit: no invitation screen. On a phone, the book bar appears after the hero and hides at the form.
   const m = await open('/journeys/journey-with-purpose/');
@@ -474,9 +474,9 @@ await t('W22 Journey with Purpose is explained in plain words; programme cards s
   const p = await open('/?now=' + T_DEC27);
   eq(await p.$$eval('#jwp-route li', l => l.length), 3, 'route steps');
   const jwp = await text(p, '.journey-explained');
-  for (const s of ['umrah', 'Egypt', 'Cairo', 'Madinah', 'Makkah', 'RM13,899', 'RM5,000', 'Only 20 travellers', 'Egypt Malaya Tours']) ok(jwp.includes(s), 'explainer has ' + s);
+  for (const s of ['umrah', 'Egypt', 'Cairo', 'Madinah', 'Makkah', 'RM14,499', 'RM5,000', 'Only 10 travellers', 'Egypt Malaya Tours']) ok(jwp.includes(s), 'explainer has ' + s);
   const cards = await p.$$eval('#featured-programmes .p-card', cs => cs.map(c => c.innerText));
-  ok(/Cost[\s\S]*RM89/i.test(cards[0]) && /young at heart/.test(cards[1]) && /Cost[\s\S]*Free/i.test(cards[1]) && /RM13,899/.test(cards[2]), 'plain facts on cards');
+  ok(/Cost[\s\S]*RM89/i.test(cards[0]) && /young at heart/.test(cards[1]) && /Cost[\s\S]*Free/i.test(cards[1]) && /RM14,499/.test(cards[2]), 'plain facts on cards');
   ok(/Next: Thu 31 Dec 2026 · in 4 days/.test(cards[1]), 'NAF next date: ' + cards[1].match(/Next:[^\n]*/));
   await p.$eval('#ramadan-countdown', e => e.scrollIntoView({ block: 'center' })); await new Promise(r => setTimeout(r, 1800)); // let the count-up finish
   const cd = await text(p, '#ramadan-countdown');

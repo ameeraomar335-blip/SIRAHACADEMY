@@ -248,7 +248,7 @@ test('B9 legacy Journey payload without action still works, files private, statu
   assert.equal(row['Status'], 'Menunggu semakan');
   assert.equal(row['Jumlah dibayar (RM)'], '5000');    // the visitor's claim
   assert.equal(row['Jumlah disahkan (RM)'], '');       // nothing verified yet
-  assert.equal(row['Baki (RM)'], 13899);               // balance from verified amount only
+  assert.equal(row['Baki (RM)'], 14499);               // balance from verified amount only
   assert.equal(row['No. pasport'], 'A0000000');
   assert.equal(row['Sijil meningitis'], 'Akan dihantar kemudian');
   assert.equal(be.drive.allFiles.length, 3);
@@ -279,7 +279,7 @@ test('B10 confirmPayment verifies a payment, issues a private receipt and logs t
   const row = be.sheet(JOURNEY_TAB).records()[0];
   assert.equal(row['Status'], 'Deposit disahkan');
   assert.equal(row['Jumlah disahkan (RM)'], 5000);
-  assert.equal(row['Baki (RM)'], 8899);
+  assert.equal(row['Baki (RM)'], 9499);
   assert.equal(row['No. resit'], 'RCP-SS27-001-1');
   assert.match(row['Rekod bayaran'], /2026-12-01 \| RM 5,000 \| Deposit \| RCP-SS27-001-1/);
   const receipt = be.drive.allFiles.at(-1);
@@ -291,7 +291,7 @@ test('B10 confirmPayment verifies a payment, issues a private receipt and logs t
   assert.equal(log.length, 1);
   assert.equal(log[0]['Reference'], 'SS27-001');
   // Over-payment is refused.
-  assert.throws(() => be.ctx.confirmPayment(2, { kind: 'Balance payment', amount: '9000' }), /melebihi baki/);
+  assert.throws(() => be.ctx.confirmPayment(2, { kind: 'Balance payment', amount: '9600' }), /melebihi baki/);
   assert.equal(be.state.locks, 0);
 });
 
@@ -308,7 +308,7 @@ test('B11 routing: unknown action, bad JSON and internal errors never leak detai
   assert.equal(be.state.locks, 0);
   // doGet info endpoint still answers.
   const info = JSON.parse(be.ctx.doGet({ parameter: { action: 'info' } }).getContent());
-  assert.equal(info.total, 20);
+  assert.equal(info.total, 10);
 });
 
 test('B12 admin utilities run on the mock (setup tabs, protections, Drive audit)', () => {
@@ -326,4 +326,106 @@ test('B12 admin utilities run on the mock (setup tabs, protections, Drive audit)
   be.ctx.eventSummary();
   be.ctx.eventFilter();
   be.ctx.onOpen();
+});
+
+/* ---------------- Sembang Sirah ---------------- */
+const SEM_TAB = 'Sembang Sirah';
+const FORM_ID = '1aAHhgvAE294yvHEM3jDUc7yPN39suMh_43mOwmbzNqk';
+const BEFORE_S2 = Date.parse('2026-12-28T12:00:00+08:00');   // after Session 1, before Session 2
+const semFields = (o = {}) => Object.assign({
+  joinMode: 'Physical', package: 'BUNDLE-2', sessions: '', fullName: 'Test Sembang', email: 'sembang.test@example.test',
+  phone: '+60 12-111 2222', occupation: 'Tester', heardFrom: 'Instagram', hopes: 'To learn', consent: true
+}, o);
+const semFiles = () => ({ receipt: { name: 'slip.png', type: 'image/png', data: TINY_PNG } });
+const sem = (be, fields, files = semFiles(), meta) => post(be, { action: 'register_sembang', fields: semFields(fields), files, meta });
+
+test('B13 Sembang Sirah: bundle and single classes are priced by the server and stored with a private slip', () => {
+  const be = fresh(BEFORE_S2);
+  let r = sem(be, {}, undefined, { submissionId: 'sem-0000-0001' });
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.ref, 'SEM-0001');
+  assert.equal(r.amount, 159);
+  r = sem(be, { joinMode: 'Online', email: 'b@example.test' });
+  assert.equal(r.amount, 129);
+  r = sem(be, { package: 'SINGLE', sessions: 'SS-3', email: 'c@example.test' });
+  assert.equal(r.amount, 89);
+  r = sem(be, { package: 'SINGLE', sessions: 'SS-2,SS-3', joinMode: 'Online', email: 'd@example.test' });
+  assert.equal(r.amount, 138);
+  const rows = be.sheet(SEM_TAB).records();
+  assert.equal(rows.length, 4);
+  assert.equal(rows[0]['Channel'], 'Website');
+  assert.equal(rows[0]['Status'], 'Pending check');
+  assert.equal(rows[0]['Amount (RM)'], 159);
+  assert.match(rows[0]['Sessions'], /Session 2 · 15 January 2027[\s\S]*Session 3 · 13 February 2027/);
+  assert.match(rows[0]['Payment slip'], /^https:\/\/drive\.mock\/file\//);
+  assert.ok(be.drive.allFiles.every(f => f.getSharingAccess() === 'PRIVATE'), 'slips are private');
+  assert.equal(be.state.locks, 0);
+  assert.match(be.state.mail[0].htmlBody, /Reference: SEM-0001/);
+});
+
+test('B14 Sembang Sirah: closed sessions, closed bundle, missing slip and bad input are rejected without writing', () => {
+  let be = fresh(BEFORE_S2);
+  let r = sem(be, { package: 'SINGLE', sessions: 'SS-1' });
+  assert.equal(r.ok, false); assert.match(r.error, /Session 1 .* closed/);
+  r = sem(be, { package: 'SINGLE', sessions: '' });
+  assert.equal(r.ok, false); assert.match(r.error, /at least one session/);
+  r = sem(be, {}, {});
+  assert.equal(r.ok, false); assert.match(r.error, /payment slip/);
+  r = sem(be, {}, { receipt: { name: 'x.png', type: 'image/png', data: TINY_PDF } });
+  assert.equal(r.ok, false); assert.match(r.error, /does not look like a valid image/);
+  r = sem(be, { amount: 1 });
+  assert.equal(r.ok, false); assert.match(r.error, /Unexpected field/);
+  r = sem(be, { joinMode: 'Hybrid' });
+  assert.equal(r.ok, false); assert.match(r.error, /joinMode/);
+  assert.equal(be.sheet(SEM_TAB), undefined, 'nothing written');
+  be = fresh(Date.parse('2027-01-15T20:00:00+08:00'));
+  r = sem(be, {});
+  assert.equal(r.ok, false); assert.match(r.error, /bundle has closed/);
+  r = sem(be, { package: 'SINGLE', sessions: 'SS-3' });
+  assert.equal(r.ok, true, r.error);
+});
+
+test('B15 Sembang Sirah: retries and repeat submissions return the first reference', () => {
+  const be = fresh(BEFORE_S2);
+  const a = sem(be, {}, undefined, { submissionId: 'sem-retry-0001' });
+  const b = sem(be, {}, undefined, { submissionId: 'sem-retry-0001' });
+  assert.equal(b.ref, a.ref); assert.equal(b.duplicate, true);
+  const c = sem(be, {}, undefined, { submissionId: 'sem-retry-0002' });
+  assert.equal(c.ref, a.ref); assert.equal(c.duplicate, true);
+  // Same email, different person (families share an email) is a new registration.
+  const d = sem(be, { fullName: 'Another Person' });
+  assert.equal(d.ok, true); assert.notEqual(d.ref, a.ref);
+  assert.equal(be.sheet(SEM_TAB).records().length, 2);
+});
+
+test('B16 Sembang Sirah: old Google Form responses are imported once, in order, with problems flagged', () => {
+  const H = ['Timestamp', 'Full Name ', 'Contact Number (Format: +601155577037)', 'Email Address  ', 'Occupation / Institution',
+    'How did you hear about this programme?  ', 'Which session(s) are you planning to attend?', 'Which package would you like to register for?',
+    'If you choose Package A, what is your Hoodie Size?', 'Payment Upload Receipt\n\nDetails: ...', 'What do you look forward to most?', 'Will you be attending the programme physically or joining online?'];
+  const rows = [H,
+    [new Date('2026-12-02T10:00:00+08:00'), 'Dummy Two', '+60100000002', 'two@example.test', 'Nurse', 'TikTok', '15 January 2027, FRI – Prepare Your Soul, 13 February 2027, SAT – Live Your Ramadan (Class Time Subject to Change)', 'Package B – RM89 (Per Class)', '', 'https://drive.google.com/open?id=x2', 'Ilmu', 'Physical'],
+    [new Date('2026-11-28T09:00:00+08:00'), 'Dummy One', '+60100000001', 'One@Example.test', 'Engineer', 'Instagram', 'All three sessions', 'Package C (Online) - RM 199 (Subscribe 3 classes) (food & beverages excluded)', '', 'https://drive.google.com/open?id=x1', 'Learn', 'Online'],
+    [new Date('2026-12-24T16:00:00+08:00'), 'Dummy Three', '+60100000003', 'no 2 lorong test', 'Housewife', 'Instagram', '15 January 2027, FRI – Prepare Your Soul', 'Package A – RM250 (Subscribe 3 classes)', 'M', 'https://drive.google.com/open?id=x3', '=HYPERLINK("x")', 'physical']];
+  const be = loadBackend({ codePath, now: BEFORE_S2, otherSpreadsheets: { [FORM_ID]: { 'Form Responses 1': rows } } });
+  let r = be.run('importSembangFormResponses()');
+  assert.equal(r.added, 3); assert.equal(r.skipped, 0); assert.equal(r.flagged, 1);
+  const out = be.sheet(SEM_TAB).records();
+  assert.deepEqual(out.map(x => x['Reference']), ['SEM-0001', 'SEM-0002', 'SEM-0003']);
+  assert.equal(out[0]['Full name'], 'Dummy One');           // sorted by timestamp
+  assert.equal(out[0]['Email'], 'one@example.test');
+  assert.equal(out[0]['Join mode'], 'Online');
+  assert.equal(out[0]['Amount (RM)'], 199);
+  assert.match(out[0]['Sessions'], /Session 1[\s\S]*Session 2[\s\S]*Session 3/);
+  assert.equal(out[1]['Amount (RM)'], 178);                  // RM89 × 2 classes
+  assert.equal(out[2]['Hoodie size'], 'M');
+  assert.equal(out[2]['Join mode'], 'Physical');
+  assert.match(out[2]['Admin notes'], /does not look like an email/);
+  assert.equal(out[2]['Hopes'], "'=HYPERLINK(\"x\")");       // formula neutralised
+  assert.ok(out.every(x => x['Status'] === 'Imported from form' && x['Channel'] === 'Google Form'));
+  assert.equal(be.state.mail.length, 0, 'no emails on import');
+  // Running again adds nothing; website registrations continue the numbering.
+  r = be.run('importSembangFormResponses()');
+  assert.equal(r.added, 0); assert.equal(r.skipped, 3);
+  const w = sem(be, {});
+  assert.equal(w.ref, 'SEM-0004');
 });

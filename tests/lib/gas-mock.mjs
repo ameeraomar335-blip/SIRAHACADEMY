@@ -48,6 +48,7 @@ class MockSheet {
   getLastColumn() { return this.rows.reduce((m, r) => Math.max(m, r.length), 0); }
   getMaxRows() { return Math.max(1000, this.rows.length); }
   getRange(row, col, nr, nc) { return new MockRange(this, row, col, nr, nc); }
+  getDataRange() { return new MockRange(this, 1, 1, this.rows.length, this.getLastColumn()); }
   appendRow(v) { this.rows.push(v.slice()); return this; }
   getFilter() { return this.filter; }
   getProtections() { return this.protections.slice(); }
@@ -90,10 +91,11 @@ class MockBlob {
 }
 
 /** Builds a fresh mock environment and loads Code.gs into it. */
-export function loadBackend({ codePath, now } = {}) {
+export function loadBackend({ codePath, now, otherSpreadsheets = {} } = {}) {
   const state = { sheets: {}, mail: [], props: {}, cache: new Map(), logs: [], locks: 0 };
   const spreadsheet = {
     getId: () => 'TEST-SPREADSHEET',
+    getSheets: () => Object.values(state.sheets),
     getSheetByName: n => state.sheets[n] || null,
     insertSheet: n => (state.sheets[n] = new MockSheet(n)),
     setActiveSheet: () => {}
@@ -111,7 +113,14 @@ export function loadBackend({ codePath, now } = {}) {
     console: { log: () => {}, warn: (...a) => state.logs.push(['warn', a.join(' ')]), error: (...a) => state.logs.push(['error', a.join(' ')]) },
     Logger: { log: m => state.logs.push(['log', String(m)]) },
     SpreadsheetApp: {
-      openById: id => { if (id !== 'TEST-SPREADSHEET') throw new Error('unexpected spreadsheet ' + id); return spreadsheet; },
+      openById: id => {
+        if (id === 'TEST-SPREADSHEET') return spreadsheet;
+        const other = otherSpreadsheets[id];
+        if (!other) throw new Error('unexpected spreadsheet ' + id);
+        // Read-only stand-in for another spreadsheet (e.g. old Google Form responses): { tabName: rows }
+        const tabs = Object.fromEntries(Object.entries(other).map(([n, rows]) => { const sh = new MockSheet(n); sh.rows = rows.map(r => r.slice()); sh.setValues = () => { throw new Error('read-only'); }; return [n, sh]; }));
+        return { getId: () => id, getSheetByName: n => tabs[n] || null, getSheets: () => Object.values(tabs), insertSheet: () => { throw new Error('read-only spreadsheet'); } };
+      },
       getActiveSpreadsheet: () => spreadsheet,
       getActive: () => spreadsheet,
       getActiveSheet: () => state.activeSheet,
