@@ -932,7 +932,7 @@ h1,h2,h3,h4{font-weight:700;letter-spacing:-.015em}
 
 /* ---------- Sembang Sirah registration ---------- */
 .opt-cards.two{grid-template-columns:repeat(2,1fr)}
-@media (max-width:560px){.opt-cards.two{grid-template-columns:1fr}}
+@media (max-width:340px){.opt-cards.two{grid-template-columns:1fr}}
 .package .online-price{margin:10px 0 0;font-size:.95rem;color:var(--p-body)}
 .package .online-price b{font-family:var(--display);color:var(--p-dark)}
 .pay-box{display:grid;grid-template-columns:auto 1fr;gap:18px 28px;align-items:center;padding:18px 20px;border-radius:18px;background:var(--p-dark);color:var(--on-dark)}
@@ -946,3 +946,26 @@ h1,h2,h3,h4{font-weight:700;letter-spacing:-.015em}
 .pay-bank dd{margin:0;font-weight:600;color:#fff;font-size:.95rem}
 @media (max-width:640px){.pay-box{grid-template-columns:1fr}.pay-total{padding:0 0 14px;border-right:0;border-bottom:1px solid rgba(255,246,236,.2)}}
 .field input[type=file]{padding:10px;min-height:auto;background:#fff}
+
+/* ---------- Mobile polish ---------- */
+.nowrap{white-space:nowrap}
+.pay-total b.is-empty{font-size:1.15rem;font-weight:600;color:rgba(255,246,236,.85)}
+.field input[type=file]::file-selector-button{margin-right:12px;padding:8px 14px;border:0;border-radius:999px;background:var(--p-dark,#5E1226);color:#fff;font:600 .85rem var(--sans,inherit);cursor:pointer}
+@media (max-width:560px){
+  .eyebrow{letter-spacing:.2em;font-size:.68rem;gap:.6em}
+  .eyebrow::before,.eyebrow.center::after{width:22px}
+  .opt-card span{padding:12px 13px}
+  .opt-card b{font-size:.95rem}
+  .opt-card small{font-size:.78rem;line-height:1.35}
+  form .btn[type=submit]{width:100%;justify-content:center}
+  .footer-grid{grid-template-columns:1fr 1fr;gap:28px 20px}
+  .footer-grid>div:last-child{grid-column:1/-1}
+  .footer-logo{padding:10px 14px;border-radius:14px}
+  .footer-logo img{width:96px}
+  .footer-brand .pillars{letter-spacing:.18em}
+  .footer-base{font-size:.76rem;line-height:1.6}
+}
+@media (max-width:420px){
+  .hero .btn-row{flex-direction:column;align-items:stretch}
+  .hero .btn-row .btn{justify-content:center}
+}

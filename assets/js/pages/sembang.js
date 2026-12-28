@@ -79,6 +79,7 @@ if (form && !open.length) {
     sessionsBox.hidden = pkg() !== 'SINGLE';
     const q = quote();
     $('#sem-total').textContent = q ? rm(q.amount) : !mode() ? 'Choose how you join' : !pkg() ? 'Choose a package' : 'Choose your sessions';
+    $('#sem-total').classList.toggle('is-empty', !q);
     $('#sem-total-note').textContent = q ? `${q.ids.length} ${q.ids.length === 1 ? 'class' : 'classes'} · ${mode() === 'Online' ? 'online' : 'at the café'}` : '';
   }
   form.addEventListener('change', (e) => {
