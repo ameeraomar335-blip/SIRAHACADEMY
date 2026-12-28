@@ -1,4 +1,4 @@
-import { $, $$, esc, now } from '../lib/util.js';
+import { $, $$, esc, now, localParts } from '../lib/util.js';
 import { PROGRAMMES, JOURNEY, RAMADAN, PATH_OPTIONS, NAF_COUNTRIES } from '../data/programmes.js';
 import { programmeCard, eventRow } from '../components/cards.js';
 import { upcomingEvents, nextFor, ramadanCountdown } from '../lib/schedule.js';
@@ -29,8 +29,12 @@ function renderNextUp(pref) {
   if (!e) { box.hidden = true; return; }
   const n = nextFor(e.programmeId, t);
   box.href = e.url;
-  box.innerHTML = `<span class="k">${preferred && e.programmeId === preferred.id ? 'Next for you' : 'Coming up next'}</span>
-    <b>${esc(e.programme)}</b><span>${esc(e.title)}</span><small>${esc(n ? n.label.replace(/^Next: /, '') : '')}</small>`;
+  const d = localParts(e.start);
+  const when = n ? n.label.replace(/^Next: /, '') : '';
+  box.innerHTML = `<span class="nu-date" aria-hidden="true"><b>${esc(String(d.day))}</b>${esc(d.mon)}</span>
+    <span class="nu-text"><span class="k">${preferred && e.programmeId === preferred.id ? 'Next for you' : 'Coming up next'}</span>
+    <b>${esc(e.programme)}</b><small>${esc(e.title)} · ${esc(when)}</small></span>
+    <span class="nu-go" aria-hidden="true">→</span>`;
   box.hidden = false;
 }
 
