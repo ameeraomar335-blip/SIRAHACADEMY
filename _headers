@@ -9,3 +9,13 @@
 
 /assets/*
   Cache-Control: public, max-age=86400
+
+# Styles and scripts change with each release and keep the same names, so browsers check
+# for a newer copy on every visit (a quick 304 when nothing changed).
+/assets/css/*
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/js/*
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate

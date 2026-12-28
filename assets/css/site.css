@@ -751,9 +751,23 @@ a.arch:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 @media (prefers-reduced-motion:reduce){
   .hero-pin{height:auto}
   .hero-stage{position:relative;top:0;--p:.35!important}
-  .hero-v3 .display .w,.rotator,.hero-v3 .lead,.hero-v3 .btn-row,.hero-v3 .pillars{animation:none}
-  .stars i,.shooting-star,.lantern,.palm,.scroll-cue i::after,.hero-programmes .arches .arch{animation:none}
+  /* Reduced motion: nothing moves or scrolls with the page, but gentle fades stay so the sky still feels alive. */
+  .hero-v3 .display .w{animation:fadeIn 1.2s ease both;animation-delay:calc(.1s + var(--i) * .08s)}
+  .rotator,.hero-v3 .lead,.hero-v3 .btn-row,.hero-v3 .pillars{animation:fadeIn 1s .6s ease both}
+  .palm,.scroll-cue i::after,.hero-programmes .arches .arch{animation:none}
+  .lantern{animation:glow 4s ease-in-out infinite}
   .shooting-star{display:none}
-  .rot span{animation:none;opacity:0}.rot span:first-child{opacity:1}
+  .rot span{animation:rotFade 9s ease infinite}
+  .rot span:nth-child(2){animation-delay:3s}.rot span:nth-child(3){animation-delay:6s}
+  /* beat the site-wide "stop all animation" rule for these opacity-only effects */
+  .hero-v3 .stars i{animation-duration:var(--t,4s)!important;animation-iteration-count:infinite!important}
+  .hero-v3 .lantern{animation-duration:4s!important;animation-iteration-count:infinite!important}
+  .hero-v3 .rot span{animation-duration:9s!important;animation-iteration-count:infinite!important}
+  .hero-v3 .display .w{animation-duration:1.2s!important}
+  .hero-v3 .rotator,.hero-v3 .lead,.hero-v3 .btn-row,.hero-v3 .pillars{animation-duration:1s!important}
   .scroll-cue{display:none}
 }
+
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes glow{0%,100%{box-shadow:0 0 18px 3px rgba(255,200,110,.35)}50%{box-shadow:0 0 34px 10px rgba(255,200,110,.6)}}
+@keyframes rotFade{0%{opacity:0}5%,30%{opacity:1}36%,100%{opacity:0}}
