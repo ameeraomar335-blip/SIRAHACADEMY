@@ -11,6 +11,7 @@
  * No dependencies. Not run by Cloudflare: the output is committed.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { ORIGIN, SITE_NAME, DEFAULT_OG, NAV, PAGES } from './site.config.mjs';
@@ -18,6 +19,13 @@ import { CONTACTS, SPEAKER, SEMBANG, NAF_EDITIONS } from '../assets/js/data/prog
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const check = process.argv.includes('--check');
+
+// Content hashes for cache-busting: browsers and Cloudflare's edge can keep an old copy of
+// site.css, so its link carries ?v=<hash of the file> and changes whenever the file does.
+// (Not site.js: page modules import ../site.js, and a query string would load it twice.)
+const CSS_V = createHash('sha256')
+  .update(readFileSync(join(ROOT, 'assets/css/site.css'), 'utf8').replace(/\r\n/g, '\n'))
+  .digest('hex').slice(0, 10);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const FONTS = {
@@ -52,7 +60,7 @@ function head(p) {
     p.fonts === 'naf' ? `<link rel="stylesheet" href="${FONTS.naf}">` : '',
     // Set before the first paint so motion-ready styles apply without a flash (motion.js does the rest).
     '<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("has-motion")</script>',
-    '<link rel="stylesheet" href="/assets/css/site.css">',
+    `<link rel="stylesheet" href="/assets/css/site.css?v=${CSS_V}">`,
     // Motion libraries (vendored, no CDN): GSAP + ScrollTrigger for scroll animation, Lenis for smooth scrolling.
     // Classic deferred scripts run before the deferred site.js module, in document order.
     '<script defer src="/assets/vendor/gsap.min.js"></script>',
