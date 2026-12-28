@@ -405,6 +405,19 @@ footer a{color:var(--gold-soft)}
 .demo.on{display:block}
 .float-cta{display:none!important;position:fixed;right:18px;bottom:18px;z-index:40;opacity:0;transform:translateY(20px);pointer-events:none;transition:all .4s}
 .float-cta.on{opacity:1;transform:none;pointer-events:auto}
+.price-chip b{white-space:nowrap}
+.hero-incl{max-width:36rem;margin:6px auto 0;text-align:center;font-size:.9rem;color:var(--muted)}
+.book-bar{display:none}
+@media (max-width:760px){
+  .book-bar{display:flex;align-items:center;gap:10px;position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));z-index:44;padding:10px 10px 10px 16px;border-radius:18px;background:rgba(255,252,248,.96);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 16px 40px -16px rgba(94,18,38,.55);transform:translateY(140%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+  .book-bar.on{transform:none}
+  .book-bar .bb-info{flex:1;min-width:0;line-height:1.15}
+  .book-bar .bb-info b{display:block;font-family:var(--serif);font-size:1.3rem;color:var(--maroon)}
+  .book-bar .bb-info small{font-size:.75rem;color:var(--muted);white-space:nowrap}
+  .book-bar .bb-wa{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#1F7A47;color:#fff;flex:0 0 auto}
+  .book-bar .btn{flex:0 0 auto}
+}
+@media (prefers-reduced-motion:reduce){.book-bar{transition:none}}
 
 
 /* ---------- TOP NAV ---------- */
@@ -581,8 +594,10 @@ html{scroll-padding-top:84px}
     <div class="hero-meta">
       <div class="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7B1832" stroke-width="1.6"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div><b>1 – 10 Feb</b><small>2027 · 10 days, 9 nights</small></div></div>
       <div class="chip"><div><small>Until we land in Cairo</small><div class="countdown" id="cd"><div><b>--</b><small>days</small></div><div><b>--</b><small>hrs</small></div><div><b>--</b><small>mins</small></div><div><b>--</b><small>secs</small></div></div></div></div>
+      <div class="chip price-chip"><div><b>RM13,899</b><small>per person · RM5,000 deposit to book</small></div></div>
       <div class="chip"><div><b id="seatTxt">20 seats</b><small id="seatSub">only, for this group</small><div class="seats" id="seats"></div></div></div>
     </div>
+    <p class="hero-incl">Includes return flights, hotels, full board, umrah visa, transport, a Malaysian mutawwif and 5 sessions with Ustazah Nabihah.</p>
     <div class="hero-cta">
       <a class="btn" href="#register">Reserve my seat</a>
       <a class="btn ghost itin" href="#journey"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>See the 10-day itinerary</a>
@@ -975,6 +990,11 @@ html{scroll-padding-top:84px}
 </footer>
 
 <a class="btn float-cta" id="floatCta" href="#register">Reserve my seat ✦</a>
+<div class="book-bar" id="bookBar" aria-label="Book Journey with Purpose">
+  <div class="bb-info"><b>RM13,899</b><small>1 – 10 Feb 2027 · <span id="barSeats">20 seats</span></small></div>
+  <a class="bb-wa" href="https://wa.me/601149557037?text=Assalamualaikum%20Ameera%2C%20I%20have%20a%20question%20about%20Journey%20with%20Purpose." target="_blank" rel="noopener" aria-label="Ask Ameera on WhatsApp (opens in a new tab)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.3c0-.1-.2-.2-.5-.3z"/></svg></a>
+  <a class="btn sm" href="#register">Reserve my seat</a>
+</div>
 <div class="demo" id="demo">Preview mode: the form isn't connected to Google Sheets</div>
 
 <script>
@@ -1039,8 +1059,10 @@ function applyName(){
 }
 function cap(s){return s.trim().replace(/\s+/g,' ').replace(/(^|\s)\S/g,m=>m.toUpperCase())}
 
-function openGate(){
-  const gate=$('#gate'); gate.classList.add('open');
+function openGate(instant){
+  const gate=$('#gate'); store.set('ss27-gate-seen','1');
+  if(instant){gate.classList.add('open','gone');document.body.classList.remove('locked');document.body.classList.add('ready');return;}
+  gate.classList.add('open');
   document.body.classList.remove('locked');
   setTimeout(()=>{document.body.classList.add('ready')},350);
   setTimeout(()=>gate.classList.add('gone'),1400);
@@ -1050,6 +1072,8 @@ function openGate(){
   if(saved){ $('#gateName').value=saved; $('#gateText').textContent='Welcome back, '+saved+'. Your exclusive invitation is still waiting.'; }
   $('#gateForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#gateName').value;userName=v.trim()?cap(v):'';if(userName)store.set('ss27-name',userName);applyName();openGate();});
   $('#gateSkip').addEventListener('click',()=>{userName='';applyName();openGate();});
+  // The invitation is shown once. Returning visitors and links to a section (e.g. #register) go straight in.
+  if(store.get('ss27-gate-seen')||location.hash.length>1){userName=saved?cap(saved):'';applyName();openGate(true);return;}
   setTimeout(()=>$('#gateName').focus({preventScroll:true}),400);
 })();
 
@@ -1065,7 +1089,7 @@ function renderSeats(taken){
   const sv=$('#seatviz'); if(sv&&!sv.children.length){for(let i=0;i<CONFIG.TOTAL_SEATS;i++){const s=document.createElement('span');s.style.animationDelay=(i*.15)+'s';sv.appendChild(s)}}
   const t=Math.min(taken||0,CONFIG.TOTAL_SEATS), left=CONFIG.TOTAL_SEATS-t, box=$('#seats');
   box.innerHTML='';for(let i=0;i<CONFIG.TOTAL_SEATS;i++){const s=document.createElement('span');box.appendChild(s);if(i<t)setTimeout(()=>s.classList.add('taken'),300+i*90)}
-  if(t>0){$('#seatTxt').textContent=left>0?(left+(left===1?' seat left':' seats left')):'Fully booked';$('#seatSub').textContent=left>0?('out of '+CONFIG.TOTAL_SEATS+' seats'):'Contact us to join the waiting list';}
+  if(t>0){$('#seatTxt').textContent=left>0?(left+(left===1?' seat left':' seats left')):'Fully booked';$('#seatSub').textContent=left>0?('out of '+CONFIG.TOTAL_SEATS+' seats'):'Contact us to join the waiting list';$('#barSeats').textContent=left>0?(left+(left===1?' seat left':' seats left')):'Fully booked';}
 }
 function renderQR(src){
   const b=$('#qrBox'), u=src||CONFIG.QR_IMAGE_URL;
@@ -1114,6 +1138,16 @@ let jumping=false;
     const id=a.getAttribute('href'); if(id.length<2)return;
     const el=document.getElementById(id.slice(1)); if(!el)return;
     e.preventDefault(); go(el);
+  });
+})();
+
+/* ===================== MOBILE BOOK BAR ===================== */
+(function(){
+  const bar=$('#bookBar'), hero=$('#hero'), hide=['#package','#register','footer'].map(q=>$(q)).filter(Boolean);
+  onScrollFns.push(()=>{
+    const past=hero.getBoundingClientRect().bottom<0;
+    const over=hide.some(el=>{const r=el.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0});
+    bar.classList.toggle('on',past&&!over);
   });
 })();
 

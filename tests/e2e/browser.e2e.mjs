@@ -349,6 +349,9 @@ await t('W16 Journey page: legacy draft deleted on load, nothing saved while typ
   const p = await open('/journeys/journey-with-purpose/', { before: () => { if (location.pathname.startsWith('/journeys/journey-with-purpose')) localStorage.setItem('ss27-draft', '{"icNo":"OLD"}'); } });
   // evaluateOnNewDocument runs before page scripts, so the page itself must remove the draft.
   eq(await p.evaluate(() => localStorage.getItem('ss27-draft')), null, 'legacy draft removed');
+  await p.evaluate(() => localStorage.removeItem('ss27-gate-seen'));
+  await p.reload({ waitUntil: 'networkidle0' });
+  ok(await p.$eval('#gate', g => !g.classList.contains('gone')), 'invitation shown on a first visit');
   await p.click('#gateSkip');
   await new Promise(r => setTimeout(r, 1200));
   await p.evaluate(() => { const el = document.querySelector('[name="fullName"]'); el.value = 'TEST PERSON'; el.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -359,7 +362,20 @@ await t('W16 Journey page: legacy draft deleted on load, nothing saved while typ
   ok(/submit the form in one session/.test(await p.evaluate(() => document.body.innerText)), 'notice shown');
   ok(/Journey with/i.test(await text(p, 'h1')), 'hero intact');
   ok(await p.$('a[href="/"]'), 'link back to Sirah Academy');
+  ok(/RM13,899/.test(await text(p, '#hero')) && /RM5,000 deposit/.test(await text(p, '#hero')), 'price in the hero');
   await p.close();
+  // Second visit: no invitation screen. On a phone, the book bar appears after the hero and hides at the form.
+  const m = await open('/journeys/journey-with-purpose/');
+  await m.setViewport({ width: 390, height: 844 });
+  ok(await m.$eval('#gate', g => g.classList.contains('gone')), 'invitation skipped for a returning visitor');
+  ok(await m.$eval('body', b => !b.classList.contains('locked')), 'page scrollable');
+  await m.evaluate(() => document.querySelector('#journey').scrollIntoView());
+  await new Promise(r => setTimeout(r, 700));
+  ok(await m.$eval('#bookBar', b => b.classList.contains('on') && getComputedStyle(b).display === 'flex'), 'book bar shown on mobile');
+  await m.evaluate(() => document.querySelector('#register').scrollIntoView());
+  await new Promise(r => setTimeout(r, 700));
+  ok(await m.$eval('#bookBar', b => !b.classList.contains('on')), 'book bar hidden at the form');
+  await m.close();
 });
 
 await t('W17 old links to the former homepage sections still reach the Journey page', async () => {
