@@ -6,7 +6,7 @@ import { SEMBANG, NAF_EDITIONS, JOURNEY, RAMADAN } from '../data/programmes.js';
 export function upcomingEvents(t) {
   return [
     ...SEMBANG.sessions.map((s) => ({ ...s, programmeId: 'sembang-sirah', programme: 'Sembang Sirah', title: `Session ${s.no}: ${s.title}`, where: 'Komunal Cafe, Bukit Rimau, Shah Alam', time: SEMBANG.timeText, url: '/programmes/sembang-sirah/', linkLabel: 'Details' })),
-    ...NAF_EDITIONS.filter((e) => e.start).map((e) => ({ ...e, programmeId: 'nisa-al-fajr', programme: "Nisa' Al-Fajr", title: `${e.country} · ${e.label}`, where: e.venue, time: e.timeText, url: '/programmes/nisa-al-fajr/?country=' + e.country.toLowerCase(), linkLabel: 'Details' })),
+    ...NAF_EDITIONS.filter((e) => e.start).map((e) => ({ ...e, programmeId: 'nisa-al-fajr', programme: "Nisa' Al-Fajr", title: `Qiyam night · ${e.country}`, where: e.venue, time: e.timeText, url: '/programmes/nisa-al-fajr/?country=' + e.country.toLowerCase(), linkLabel: 'Details' })),
     { start: JOURNEY.start, end: JOURNEY.end, programmeId: 'journey-with-purpose', programme: 'Journey with Purpose', title: 'Egypt, Madinah & Makkah (10 days)', where: JOURNEY.where, url: '/journeys/journey-with-purpose/', linkLabel: 'View journey' }
   ].filter((e) => ['upcoming', 'ongoing'].includes(timeStatus(e, t)))
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));

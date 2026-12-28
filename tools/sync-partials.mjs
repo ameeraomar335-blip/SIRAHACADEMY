@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { ORIGIN, SITE_NAME, DEFAULT_OG, NAV, PAGES } from './site.config.mjs';
-import { CONTACTS, SPEAKER } from '../assets/js/data/programmes.js';
+import { CONTACTS, SPEAKER, SEMBANG, NAF_EDITIONS } from '../assets/js/data/programmes.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const check = process.argv.includes('--check');
@@ -105,7 +105,8 @@ function footer() {
           <li><a href="/contact/">Contact</a></li>
         </ul>
         <h2 style="margin-top:26px">Follow</h2>
-        <ul><li><span>${esc(SPEAKER.name)}</span><br><small style="color:#BFA295">${esc(SPEAKER.handleNetworks)} · ${esc(SPEAKER.handle)}</small></li></ul>
+        <ul><li><span>${esc(SPEAKER.name)} · ${esc(SPEAKER.handle)}</span></li>
+          ${SPEAKER.links.map(([n, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${n}<span class="visually-hidden"> (new tab)</span></a></li>`).join('\n          ')}</ul>
       </div>
       <div>
         <h2>Enquiries</h2>
@@ -120,7 +121,35 @@ function footer() {
       <span>Journey with Purpose is operated by Egypt Malaya Tours.</span>
     </div>
   </div>
-</footer>`;
+</footer>
+<a class="wa-float" id="wa-float" href="https://wa.me/${c.official.wa}" target="_blank" rel="noopener" aria-label="WhatsApp Ameera (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.3c0-.1-.2-.2-.5-.3z"/></svg><span>WhatsApp</span></a>`;
+}
+
+/** schema.org Event data, so search engines can show dates. Only confirmed details are used. */
+function jsonld(p) {
+  const org = { '@type': 'Organization', name: SITE_NAME, url: ORIGIN + '/' };
+  const performer = { '@type': 'Person', name: SPEAKER.name };
+  let events = [];
+  if (p.path === '/programmes/sembang-sirah/') {
+    events = SEMBANG.sessions.map((s) => ({
+      '@type': 'Event', name: `Sembang Sirah · Session ${s.no}: ${s.title}`, description: `${s.title}: ${s.theme}. An evening sirah class with ${SPEAKER.name}.`,
+      startDate: s.start, endDate: s.end, eventStatus: 'https://schema.org/EventScheduled',
+      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      location: { '@type': 'Place', name: 'Komunal Cafe', address: SEMBANG.venue },
+      organizer: org, performer,
+      offers: { '@type': 'Offer', price: '89', priceCurrency: 'MYR', url: SEMBANG.registerUrl }
+    }));
+  } else if (p.path === '/programmes/nisa-al-fajr/') {
+    events = NAF_EDITIONS.filter((e) => e.start && e.end && e.venue).map((e) => ({
+      '@type': 'Event', name: `Nisa' Al-Fajr · Qiyam night · ${e.country}`, description: 'A free overnight qiyam for Muslimah: iftar, Quran, sirah circles and tahajjud until Subuh.',
+      startDate: e.start, endDate: e.end, eventStatus: 'https://schema.org/EventScheduled',
+      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      location: { '@type': 'Place', name: e.venue.split(',')[0], address: e.venue },
+      organizer: org, performer, isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'MYR', url: ORIGIN + p.path + '#register' }
+    }));
+  }
+  return `<script type="application/ld+json">${JSON.stringify(events.length === 1 ? { '@context': 'https://schema.org', ...events[0] } : { '@context': 'https://schema.org', '@graph': events })}</script>`;
 }
 
 function replaceBlock(html, name, content, file) {
@@ -139,6 +168,7 @@ for (const p of PAGES) {
   let html = replaceBlock(before, 'head', head(p), p.file);
   html = replaceBlock(html, 'header', header(p), p.file);
   html = replaceBlock(html, 'footer', footer(p), p.file);
+  if (html.includes('<!-- @jsonld:start -->')) html = replaceBlock(html, 'jsonld', jsonld(p), p.file);
   html = html.replace(/<body([^>]*)>/, (m, attrs) => {
     const cleaned = attrs.replace(/\s*class="[^"]*"/, '');
     return `<body${cleaned}${p.theme ? ` class="${p.theme}"` : ''}>`;

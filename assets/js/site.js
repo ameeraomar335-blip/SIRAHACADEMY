@@ -100,3 +100,20 @@ export function countUp(el, to, ms = 1400) {
 
 /* footer year */
 $$('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
+
+/* Floating WhatsApp button: names the programme in the first message, and steps aside
+   while a form or the footer (which has its own WhatsApp link) is on screen. */
+(() => {
+  const wa = document.getElementById('wa-float');
+  if (!wa) return;
+  const topic = [['/programmes/sembang-sirah/', 'Sembang Sirah'], ['/programmes/nisa-al-fajr/', "Nisa' Al-Fajr"], ['/journeys/', 'Journey with Purpose']]
+    .find(([p]) => location.pathname.startsWith(p));
+  wa.href += '?text=' + encodeURIComponent('Assalamualaikum Ameera, I have a question' + (topic ? ' about ' + topic[1] : '') + '.');
+  if (!('IntersectionObserver' in window)) return;
+  const seen = new Set();
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+    wa.classList.toggle('is-hidden', seen.size > 0);
+  });
+  document.querySelectorAll('.site-footer, .form-card').forEach((el) => io.observe(el));
+})();

@@ -145,7 +145,9 @@ p{margin:0 0 1em}
 .arch:nth-child(2){aspect-ratio:3/6.2}
 .arch::after{content:"";position:absolute;inset:7px;border:1px solid rgba(255,248,236,.65);border-radius:999px 999px 11px 11px;pointer-events:none}
 .arch img{width:100%;height:100%;object-fit:cover}
-.arch figcaption{position:absolute;left:0;right:0;bottom:0;padding:44px 12px 14px;text-align:center;color:#FFF6EC;font-family:var(--caps);font-size:.64rem;letter-spacing:.2em;text-transform:uppercase;background:linear-gradient(180deg,transparent,rgba(46,8,20,.78))}
+a.arch{display:block;text-decoration:none;color:inherit}
+a.arch:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.arch :is(figcaption,.cap){display:block;position:absolute;left:0;right:0;bottom:0;padding:44px 12px 14px;text-align:center;color:#FFF6EC;font-family:var(--caps);font-size:.64rem;letter-spacing:.2em;text-transform:uppercase;background:linear-gradient(180deg,transparent,rgba(46,8,20,.78))}
 @media (max-width:900px){
   .hero-grid{grid-template-columns:1fr}
   .arches{max-width:520px;margin-inline:auto;width:100%}
@@ -642,3 +644,23 @@ p{margin:0 0 1em}
   .p-card:hover,.p-card:hover .media img,.hero-art .arch:hover img{transform:none}
   .route > li::after{transform:none}
 }
+
+/* audit fixes: tappable arches, floating WhatsApp, contact list, small helpers */
+@media (max-width:520px){.arch .cap{letter-spacing:.12em;font-size:.58rem;padding-inline:8px}}
+@media (max-width:860px){.about-portrait{display:none}}
+.facts .text-link{display:inline-flex;margin-top:6px;font-size:.85rem}
+.session .cal{display:inline-flex;margin-top:12px}
+.wa-float{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:60;display:inline-flex;align-items:center;gap:8px;padding:12px 18px 12px 14px;border-radius:999px;background:#1F7A47;color:#fff;font-weight:600;font-size:.95rem;text-decoration:none;box-shadow:0 14px 30px -12px rgba(15,60,35,.65);transition:transform .3s var(--ease),opacity .3s}
+.wa-float svg{width:24px;height:24px}
+.wa-float:hover{transform:translateY(-2px)}
+.wa-float:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wa-float.is-hidden{opacity:0;pointer-events:none;transform:translateY(12px)}
+@media (max-width:640px){.wa-float{padding:14px}.wa-float span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+@media print{.wa-float{display:none}}
+.contact-main{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-lg);padding:clamp(22px,3vw,32px);box-shadow:var(--shadow-sm)}
+.contact-number{font-family:var(--display);font-size:clamp(1.8rem,4vw,2.4rem);color:var(--accent-ink);margin:4px 0 6px;line-height:1.1}
+.contact-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.contact-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;background:var(--paper);border:1px solid var(--line-soft);border-radius:var(--radius);padding:18px 20px}
+.contact-row h3{margin:0;font-family:var(--display);color:var(--accent-ink);font-size:1.25rem}
+.contact-row p{margin:4px 0 0;max-width:30rem}
+@media (prefers-reduced-motion:reduce){.wa-float{transition:none}.wa-float:hover{transform:none}}

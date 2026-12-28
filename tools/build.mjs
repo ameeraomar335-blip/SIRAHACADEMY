@@ -9,6 +9,8 @@
 import { cpSync, rmSync, mkdirSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeFileSync } from 'node:fs';
+import { ORIGIN, PAGES } from './site.config.mjs';
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '..', '..');
 const OUT = resolve(ROOT, process.argv[2] || 'dist');
@@ -46,4 +48,10 @@ function copyDir(src, dst, top) {
   }
 }
 copyDir(ROOT, OUT, true);
+
+// sitemap.xml for search engines: every indexable page plus the Journey page (not a stamped page).
+const urls = [...PAGES.filter((p) => !p.noindex).map((p) => p.path), '/journeys/journey-with-purpose/'];
+writeFileSync(join(OUT, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+  urls.map((u) => `  <url><loc>${ORIGIN}${u}</loc></url>`).join('\n') + '\n</urlset>\n');
+files++;
 console.log(`built ${files} files into ${relative(ROOT, OUT) || OUT}`);

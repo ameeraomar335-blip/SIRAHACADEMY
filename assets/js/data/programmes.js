@@ -24,7 +24,13 @@ export const SPEAKER = {
   name: 'Ustazah Nabihah Zakaria',
   line: 'Stories that touch the heart and stir reflection.',
   handle: '@nabihahzakaria11',
-  handleNetworks: 'TikTok · Instagram · Threads'
+  handleNetworks: 'TikTok · Instagram · Threads',
+  // Built from the handle on the posters (@nabihahzakaria11), the same on all three networks.
+  links: [
+    ['TikTok', 'https://www.tiktok.com/@nabihahzakaria11'],
+    ['Instagram', 'https://www.instagram.com/nabihahzakaria11/'],
+    ['Threads', 'https://www.threads.net/@nabihahzakaria11']
+  ]
 };
 
 export const PROGRAMMES = [

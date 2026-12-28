@@ -1,5 +1,14 @@
 import { $, esc, now, timeStatus } from '../lib/util.js';
 import { SEMBANG } from '../data/programmes.js';
+
+/** Google Calendar "add event" link (no account data leaves this page until the visitor clicks). */
+const gcal = (s) => {
+  const z = (iso) => new Date(iso).toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: `Sembang Sirah · Session ${s.no}: ${s.title}`,
+    dates: z(s.start) + '/' + z(s.end), location: SEMBANG.venue,
+    details: 'Sembang Sirah with Ustazah Nabihah Zakaria. https://sirahacademy.com/programmes/sembang-sirah/' });
+  return 'https://calendar.google.com/calendar/render?' + q.toString();
+};
 import { badge } from '../components/cards.js';
 
 const t = now();
@@ -12,6 +21,7 @@ $('#session-list').innerHTML = SEMBANG.sessions.map((s) => {
     <h3>${esc(s.title)}</h3>
     <div class="theme">${esc(s.theme)}</div>
     ${badge(st, label)}
+    ${st === 'upcoming' ? `<a class="text-link small cal" href="${esc(gcal(s))}" target="_blank" rel="noopener">Add to Google Calendar<span class="visually-hidden">: Session ${s.no} (new tab)</span></a>` : ''}
   </article>`;
 }).join('');
 
