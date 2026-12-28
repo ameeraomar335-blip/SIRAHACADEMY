@@ -105,3 +105,43 @@ $('#upcoming-events').innerHTML = events.length
   : '<li class="event"><div></div><div><h3>New dates coming soon</h3><div class="where">Follow our programme pages for announcements.</div></div></li>';
 
 observeReveals();
+
+/* ---------- hero: night sky that turns to Fajr as you scroll ---------- */
+(() => {
+  const stage = $('#hero-stage'), pin = $('#hero-pin'), stars = $('#stars');
+  if (!stage || !pin) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Stars: placed once, in the upper sky, each with its own twinkle rhythm.
+  const n = innerWidth < 600 ? 55 : 110;
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    const s = Math.random() < 0.85 ? 1 + Math.random() * 1.4 : 2.4 + Math.random();
+    html += `<i style="left:${(Math.random() * 100).toFixed(2)}%;top:${(Math.random() * 62).toFixed(2)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;--t:${(2.5 + Math.random() * 4).toFixed(1)}s;--d:-${(Math.random() * 5).toFixed(1)}s"></i>`;
+  }
+  stars.innerHTML = html;
+  if (still) return;
+
+  // Scroll progress through the pinned section: 0 = night, 1 = dawn.
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const r = pin.getBoundingClientRect();
+    const span = Math.max(1, r.height - stage.offsetHeight);
+    const p = Math.min(1, Math.max(0, -r.top / span));
+    stage.style.setProperty('--p', p.toFixed(3));
+  };
+  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+  update();
+
+  // Desktop: the sky layers drift gently with the pointer.
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    stage.addEventListener('pointermove', (e) => {
+      const r = stage.getBoundingClientRect();
+      stage.style.setProperty('--mx', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+      stage.style.setProperty('--my', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+    });
+    stage.addEventListener('pointerleave', () => { stage.style.setProperty('--mx', '0'); stage.style.setProperty('--my', '0'); });
+  }
+})();

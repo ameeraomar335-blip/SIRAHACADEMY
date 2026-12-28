@@ -49,26 +49,78 @@
 
 <main id="main">
   <!-- 1 · Hero: who we are, in one breath -->
-  <section class="hero hero-v2" aria-labelledby="hero-title">
-    <div class="wrap hero-grid">
-      <div class="hero-copy">
-        <p class="greeting" id="greeting" hidden></p>
-        <span class="wordmark">Sirah Academy <small class="with">with Ustazah Nabihah Zakaria</small></span>
-        <h1 class="display" id="hero-title">Every journey begins with <em>a heart that seeks.</em></h1>
-        <p class="lead">Learn the life of the Prophet <span class="saw">ﷺ</span> and prepare your heart for Ramadan: <b>evening sirah classes</b> in Shah Alam, <b>free Quran &amp; qiyam groups for Muslimah</b> (online or offline), and a <b>10-day umrah journey</b> through Egypt, Madinah and Makkah.</p>
-        <div class="btn-row">
-          <a class="btn" href="/programmes/">Explore programmes</a>
-          <a class="btn ghost" href="/journeys/">Discover our journeys</a>
+  <section class="hero hero-v3" id="hero" aria-labelledby="hero-title">
+    <div class="hero-pin" id="hero-pin">
+      <div class="hero-stage" id="hero-stage">
+        <div class="sky" aria-hidden="true">
+          <div class="sky-night"></div>
+          <div class="sky-dawn"></div>
+          <div class="stars" id="stars"></div>
+          <span class="shooting-star"></span>
+          <div class="moon"></div>
+          <div class="sun"></div>
+          <div class="lanterns"><i class="lantern l1"></i><i class="lantern l2"></i><i class="lantern l3"></i></div>
+          <svg class="skyline far" viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice">
+            <g fill="currentColor">
+              <rect x="0" y="262" width="1440" height="58"/>
+              <path d="M60 262v-60q0-34 36-48 36 14 36 48v60z"/><rect x="40" y="150" width="9" height="112"/><path d="M38 150l6.5-26 6.5 26z"/>
+              <rect x="160" y="210" width="70" height="52"/><rect x="250" y="190" width="40" height="72"/>
+              <path d="M300 262v-44q0-26 28-38 28 12 28 38v44z"/><rect x="372" y="120" width="10" height="142"/><path d="M370 120l7-30 7 30z"/><rect x="367" y="160" width="20" height="5"/>
+              <rect x="420" y="222" width="90" height="40"/>
+              <rect x="980" y="215" width="80" height="47"/><path d="M1080 262v-50q0-30 32-42 32 12 32 42v50z"/><rect x="1160" y="130" width="10" height="132"/><path d="M1158 130l7-28 7 28z"/><rect x="1155" y="168" width="20" height="5"/>
+              <rect x="1200" y="200" width="60" height="62"/><path d="M1280 262v-40q0-24 26-34 26 10 26 34v40z"/><rect x="1350" y="160" width="9" height="102"/><path d="M1348 160l6.5-24 6.5 24z"/><rect x="1380" y="225" width="60" height="37"/>
+            </g>
+          </svg>
+          <svg class="skyline near" viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice">
+            <g fill="currentColor">
+              <rect x="0" y="290" width="1440" height="30"/>
+              <!-- central mosque -->
+              <rect x="600" y="214" width="240" height="76"/>
+              <path d="M622 216c0-58 52-86 98-112 46 26 98 54 98 112z"/>
+              <rect x="718" y="70" width="4" height="36"/><path d="M720 58a9 9 0 1 0 6 15 7 7 0 1 1-6-15z"/>
+              <path d="M560 290v-52q0-30 34-44 34 14 34 44v52z"/><path d="M812 290v-52q0-30 34-44 34 14 34 44v52z"/>
+              <rect x="520" y="96" width="20" height="194"/><path d="M517 96l13-46 13 46z"/><rect x="514" y="150" width="32" height="7"/><rect x="514" y="210" width="32" height="6"/>
+              <rect x="900" y="96" width="20" height="194"/><path d="M897 96l13-46 13 46z"/><rect x="894" y="150" width="32" height="7"/><rect x="894" y="210" width="32" height="6"/>
+              <!-- houses and palms -->
+              <rect x="0" y="246" width="120" height="44"/><rect x="130" y="232" width="70" height="58"/><rect x="210" y="256" width="110" height="34"/>
+              <rect x="1120" y="250" width="100" height="40"/><rect x="1230" y="230" width="80" height="60"/><rect x="1320" y="252" width="120" height="38"/>
+              <g class="palm"><path d="M360 290c4-40 6-70 2-104" stroke="currentColor" stroke-width="7" fill="none"/><path d="M362 186c-30-10-52-2-66 14 22-6 44-6 66-14zM362 186c28-14 54-10 70 4-24-2-46 0-70-4zM362 186c-10-26-30-38-52-38 18 10 34 22 52 38zM362 186c14-24 36-32 58-28-20 6-40 14-58 28z"/></g>
+              <g class="palm"><path d="M1060 290c-4-34-4-60 2-90" stroke="currentColor" stroke-width="6" fill="none"/><path d="M1062 200c-26-8-46-2-58 12 20-5 38-5 58-12zM1062 200c24-12 46-8 60 4-20-2-40 0-60-4zM1062 200c-8-22-26-32-44-32 16 8 30 18 44 32zM1062 200c12-20 30-28 50-24-18 5-34 12-50 24z"/></g>
+            </g>
+          </svg>
+          <div class="horizon-glow"></div>
         </div>
-        <div class="pillars" aria-label="Learn, reflect, experience, transform"><span>Learn</span><span>Reflect</span><span>Experience</span><span>Transform</span></div>
+
+        <div class="wrap hero-inner">
+          <div class="hero-copy">
+            <p class="greeting" id="greeting" hidden></p>
+            <span class="wordmark">Sirah Academy <small class="with">with Ustazah Nabihah Zakaria</small></span>
+            <h1 class="display" id="hero-title"><span class="w" style="--i:0">Every</span> <span class="w" style="--i:1">journey</span> <span class="w" style="--i:2">begins</span> <span class="w" style="--i:3">with</span> <em><span class="w" style="--i:4">a</span> <span class="w" style="--i:5">heart</span> <span class="w" style="--i:6">that</span> <span class="w" style="--i:7">seeks.</span></em></h1>
+            <p class="rotator" aria-label="A place to learn the sirah, read the Quran together and travel with purpose">A place to <span class="rot" aria-hidden="true"><span>learn the sirah</span><span>read the Quran together</span><span>travel with purpose</span></span></p>
+            <p class="lead">Learn the life of the Prophet <span class="saw">ﷺ</span> and prepare your heart for Ramadan: <b>evening sirah classes</b> in Shah Alam, <b>free Quran &amp; qiyam groups for Muslimah</b> (online or offline), and a <b>10-day umrah journey</b> through Egypt, Madinah and Makkah.</p>
+            <div class="btn-row">
+              <a class="btn gold" href="/programmes/">Explore programmes</a>
+              <a class="btn ghost on-dark" href="/journeys/">Discover our journeys</a>
+            </div>
+            <div class="pillars" aria-label="Learn, reflect, experience, transform"><span>Learn</span><span>Reflect</span><span>Experience</span><span>Transform</span></div>
+          </div>
+        </div>
+        <a class="scroll-cue" href="#programmes-strip"><span>Scroll to dawn</span><i aria-hidden="true"></i></a>
       </div>
-      <div class="hero-art">
+    </div>
+
+    <div class="hero-programmes" id="programmes-strip">
+      <div class="wrap hp-grid">
+        <div class="hp-copy reveal">
+          <p class="eyebrow">Begin with one of three</p>
+          <h2 class="h3">Three ways to get ready for Ramadan</h2>
+          <a class="next-up" id="next-up" href="/programmes/" hidden></a>
+        </div>
         <nav class="arches" aria-label="Our programmes">
-        <a class="arch" href="/programmes/sembang-sirah/"><img src="/assets/images/programmes/covers/sembang-sirah.svg" alt="" width="640" height="800" fetchpriority="high"><span class="cap">Sembang Sirah</span></a>
-        <a class="arch" href="/journeys/journey-with-purpose/"><img src="/assets/images/programmes/covers/journey-with-purpose.svg" alt="" width="640" height="800"><span class="cap">Journey with Purpose</span></a>
-        <a class="arch" href="/programmes/nisa-al-fajr/"><img src="/assets/images/programmes/covers/nisa-al-fajr.svg" alt="" width="640" height="800"><span class="cap">Nisa' Al‑Fajr</span></a>
-      </nav>
-        <a class="next-up" id="next-up" href="/programmes/" hidden></a>
+          <a class="arch" href="/programmes/sembang-sirah/"><img src="/assets/images/programmes/covers/sembang-sirah.svg" alt="" width="640" height="800" loading="lazy"><span class="cap">Sembang Sirah</span></a>
+          <a class="arch" href="/journeys/journey-with-purpose/"><img src="/assets/images/programmes/covers/journey-with-purpose.svg" alt="" width="640" height="800" loading="lazy"><span class="cap">Journey with Purpose</span></a>
+          <a class="arch" href="/programmes/nisa-al-fajr/"><img src="/assets/images/programmes/covers/nisa-al-fajr.svg" alt="" width="640" height="800" loading="lazy"><span class="cap">Nisa' Al‑Fajr</span></a>
+        </nav>
       </div>
     </div>
   </section>
