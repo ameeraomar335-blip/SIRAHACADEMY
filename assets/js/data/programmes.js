@@ -160,7 +160,7 @@ export const NAF_EDITIONS = [
   { id: 'NAF-MY-1', country: 'Malaysia', label: 'Edition 1', mode: 'register',
     dateText: '31 December 2026 – 1 January 2027',
     start: '2026-12-31T18:00:00+08:00', end: '2027-01-01T10:00:00+08:00',
-    venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', mapsUrl: 'https://maps.app.goo.gl/BuSoC48Ka4FUTFg77', timeText: '6.00 PM – 10.00 AM (1 January)' },
+    venue: 'Masjid Syakirin, KLCC, Kuala Lumpur', timeText: '6.00 PM – 10.00 AM (1 January)' },
   // Year not supplied: set `year`, `start` and `end` once confirmed.
   { id: 'NAF-MY-2', country: 'Malaysia', label: 'Edition 2', mode: 'interest',
     dateText: '13–14 February', year: null, start: null, end: null,

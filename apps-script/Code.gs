@@ -152,7 +152,7 @@ const EVENT_PROGRAMMES = {
 };
 const EVENT_EDITIONS = [
   { id: 'NAF-MY-1', programme: 'nisa-al-fajr', country: 'Malaysia', label: 'Edition 1', mode: 'register',
-    dates: '31 December 2026 – 1 January 2027', venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', time: '6.00 PM – 10.00 AM (1 January)',
+    dates: '31 December 2026 – 1 January 2027', venue: 'Masjid Syakirin, KLCC, Kuala Lumpur', time: '6.00 PM – 10.00 AM (1 January)',
     start: '2026-12-31T18:00:00+08:00', end: '2027-01-01T10:00:00+08:00' },
   { id: 'NAF-MY-2', programme: 'nisa-al-fajr', country: 'Malaysia', label: 'Edition 2', mode: 'interest',
     dates: '13–14 February (year to be confirmed)', venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', time: '', start: '', end: '' },

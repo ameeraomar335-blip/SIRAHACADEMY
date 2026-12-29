@@ -181,7 +181,7 @@ await t("W7 Nisa' Al-Fajr country selector: Malaysia, Egypt, Türkiye panels", a
   const tabs = await p.$$eval('[role="tab"]', ts => ts.map(t => t.dataset.country));
   eq(JSON.stringify(tabs), JSON.stringify(['Malaysia', 'Egypt', 'Türkiye']), 'tabs');
   eq(await p.$$eval('#country-panel .edition', e => e.length), 3, 'Malaysia editions');
-  ok(/Menara Hidayah/.test(await text(p, '#country-panel')), 'Malaysia E1 venue');
+  ok(/Masjid Syakirin/.test(await text(p, '#country-panel')), 'Malaysia E1 venue');
   ok(/year to be confirmed/i.test(await text(p, '#country-panel')), 'missing years flagged');
   await p.click('#tab-egypt');
   eq(await p.$$eval('#country-panel .edition', e => e.length), 3, 'Egypt editions');
@@ -257,7 +257,7 @@ await t('W11 form: programme + mode reveal the qiyam-night picker; country filte
   eq(await p.$eval('input[name="joinMode"]:checked', e => e.value), 'Offline', 'mode set to offline');
   eq(await p.$eval('#f-country', s => s.value), 'Malaysia', 'country prefilled');
   eq(await p.$eval('#f-edition', s => s.value), 'NAF-MY-1', 'night prefilled');
-  ok(/Menara Hidayah/.test(await text(p, '#edition-summary')), 'summary shows venue');
+  ok(/Masjid Syakirin/.test(await text(p, '#edition-summary')), 'summary shows venue');
   eq((await text(p, '#naf-submit')), 'Join & register for this night', 'label for confirmed night');
   // No passport/medical/payment fields.
   const names = await p.$$eval('#naf-form [name]', els => els.map(e => e.name));
