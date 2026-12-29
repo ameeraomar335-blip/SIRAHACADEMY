@@ -731,7 +731,34 @@ function getEventSheet_() {
   } else if (sh.getLastColumn() < headers.length || sh.getRange(1, 1, 1, headers.length).getValues()[0].some((h, i) => h !== headers[i])) {
     sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold').setBackground('#3A1240').setFontColor('#FFF6EF');
   }
+  repairStatusDropdown_(sh, headers.length, eventCol_('status'), EVENT_STATUSES);
   return sh;
+}
+
+/**
+ * Keeps the Status dropdown on the Status column only.
+ * The tab was first created with fewer columns (Status was column K). When Track, Join mode and City were added,
+ * Status moved to column N but its dropdown stayed on K, which now holds "Edition dates": every registration
+ * for a qiyam night was then refused by Google Sheets. This removes a status dropdown found on any other column
+ * and puts it back on Status. Runs once per tab layout (remembered in Script Properties), so it costs nothing later.
+ */
+function repairStatusDropdown_(sh, width, statusCol, statuses) {
+  const props = PropertiesService.getScriptProperties();
+  const key = 'DV_FIXED_' + sh.getName() + '_' + width + '_' + statusCol;
+  if (props.getProperty(key)) return;
+  const rows = Math.max(sh.getMaxRows() - 1, 1);
+  const first = sh.getRange(2, 1, 1, width).getDataValidations()[0];
+  for (let c = 1; c <= width; c++) {
+    const rule = first[c - 1];
+    if (c === statusCol || !rule || rule.getCriteriaType() !== SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST) continue;
+    const values = rule.getCriteriaValues()[0] || [];
+    // Only a status list is removed; dropdowns an admin added to other columns stay.
+    if (values.length && values.every(v => statuses.indexOf(v) >= 0)) sh.getRange(2, c, rows, 1).clearDataValidations();
+  }
+  const rule = SpreadsheetApp.newDataValidation().requireValueInList(statuses, true).setAllowInvalid(false).build();
+  sh.getRange(2, statusCol, rows, 1).setDataValidation(rule);
+  props.setProperty(key, new Date().toISOString());
+  console.log('Status dropdown checked on ' + sh.getName());
 }
 
 function findEventRegistration_(sh, email, track, editionId) {

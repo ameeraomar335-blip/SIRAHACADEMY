@@ -467,3 +467,41 @@ test('B1d confirmation e-mails link the right Telegram group', () => {
   assert.match(semMail, /https:\/\/t\.me\/\+tO7zLKkDs_hjMjM9/);
   assert.doesNotMatch(semMail, /uPviDwvFvvwyMTY1/);
 });
+
+test('B1e a tab made by the old layout (Status dropdown on column K) no longer blocks qiyam-night registrations', () => {
+  // Reproduces the live fault of 28-29 Dec 2026: the tab was created when Status was column 11 (K);
+  // after Track, Join mode and City were added, K holds "Edition dates" but kept the Status dropdown.
+  const OLD = ['Record ID', 'Reference', 'Submitted at', 'Programme', 'Country', 'Edition ID', 'Edition', 'Edition dates', 'Venue', 'Type', 'Status',
+    'Full name', 'Email', 'WhatsApp', 'Participants', 'Consent', 'Consent version', 'Source page', 'Admin notes', 'Updated at'];
+  const OLD_STATUSES = ['New', 'Interest registered', 'Contacted', 'Confirmed', 'Waitlisted', 'Cancelled'];
+  const setup = (be) => {
+    const sh = be.ctx.SpreadsheetApp.getActiveSpreadsheet().insertSheet(EVENT_TAB);
+    sh.appendRow(OLD);
+    sh.getRange(2, 11, 999, 1).setDataValidation(be.ctx.SpreadsheetApp.newDataValidation().requireValueInList(OLD_STATUSES, true).setAllowInvalid(false).build());
+    return sh;
+  };
+  const fields = { email: 'old.layout@example.test', phone: '+62 895 164 67550' };
+
+  // Without the repair, Google Sheets refuses the row: the visitor saw "something went wrong on our side".
+  const broken = fresh(); setup(broken);
+  broken.run('repairStatusDropdown_ = function () {}');
+  const bad = naf(broken, fields);
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /something went wrong on our side/);
+
+  // With the repair the same registration is stored, and the dropdown sits on Status only.
+  const be = fresh(); const sh = setup(be);
+  const r = naf(be, fields);
+  assert.equal(r.ok, true, r.error);
+  const row = be.sheet(EVENT_TAB).records().at(-1);
+  assert.equal(row['Edition dates'], '31 December 2026 – 1 January 2027');
+  assert.equal(row['Status'], 'New');
+  const statusCol = sh.rows[0].indexOf('Status') + 1;
+  assert.equal(statusCol, 14);
+  assert.equal(sh.validations[11], undefined, 'old dropdown removed from column K');
+  assert.deepEqual([...sh.validations[statusCol].values], ['New', 'Interest registered', 'Contacted', 'Added to group', 'Confirmed', 'Waitlisted', 'Cancelled']);
+  // Runs once: a second registration does not touch the dropdowns again.
+  const before = Object.keys(be.state.props).filter(k => k.startsWith('DV_FIXED_'));
+  assert.equal(before.length, 1);
+  assert.equal(naf(be, { email: 'second@example.test' }).ok, true);
+});

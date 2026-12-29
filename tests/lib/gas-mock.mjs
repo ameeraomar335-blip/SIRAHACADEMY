@@ -21,14 +21,19 @@ class MockRange {
   getValue() { return this.sheet.cell(this.row, this.col); }
   setValues(v) {
     if (v.length !== this.nr || v.some(l => l.length !== this.nc)) throw new Error('setValues: dimensions do not match the range');
+    v.forEach((l, r) => l.forEach((x, c) => this.sheet.check(this.row + r, this.col + c, x)));
     v.forEach((l, r) => l.forEach((x, c) => this.sheet.set(this.row + r, this.col + c, x)));
     return this;
   }
-  setValue(x) { this.sheet.set(this.row, this.col, x); return this; }
+  setValue(x) { this.sheet.check(this.row, this.col, x); this.sheet.set(this.row, this.col, x); return this; }
+  // Data validation is kept per column (rows 2+), like the dropdowns the backend sets on a whole column.
+  setDataValidation(rule) { for (let c = 0; c < this.nc; c++) this.sheet.validations[this.col + c] = rule; return this; }
+  clearDataValidations() { for (let c = 0; c < this.nc; c++) delete this.sheet.validations[this.col + c]; return this; }
+  getDataValidations() { return Array.from({ length: this.nr }, () => Array.from({ length: this.nc }, (_, c) => this.sheet.validations[this.col + c] || null)); }
   setRichTextValue(rt) { this.sheet.set(this.row, this.col, rt.text); this.sheet.links[`${this.row},${this.col}`] = rt.url; return this; }
   protect() { const p = new MockProtection(this.sheet); this.sheet.protections.push(p); return p; }
 }
-for (const m of ['setNumberFormat', 'setFontWeight', 'setBackground', 'setFontColor', 'setVerticalAlignment', 'setDataValidation', 'createFilter'])
+for (const m of ['setNumberFormat', 'setFontWeight', 'setBackground', 'setFontColor', 'setVerticalAlignment', 'createFilter'])
   MockRange.prototype[m] = function () { return this; };
 
 class MockProtection {
@@ -40,7 +45,13 @@ class MockProtection {
 }
 
 class MockSheet {
-  constructor(name) { this.name = name; this.rows = []; this.links = {}; this.protections = []; this.filter = null; }
+  constructor(name) { this.name = name; this.rows = []; this.links = {}; this.protections = []; this.filter = null; this.validations = {}; }
+  /** Rejects a value the column's dropdown does not allow, as Google Sheets does when invalid data is not allowed. */
+  check(r, c, v) {
+    const rule = r > 1 && this.validations[c];
+    if (rule && !rule.allowInvalid && v !== '' && !rule.values.includes(v))
+      throw new Error('The data you entered in cell R' + r + 'C' + c + ' violates the data validation rules set on this cell.');
+  }
   getName() { return this.name; }
   cell(r, c) { const row = this.rows[r - 1]; return row && row[c - 1] !== undefined ? row[c - 1] : ''; }
   set(r, c, v) { while (this.rows.length < r) this.rows.push([]); this.rows[r - 1][c - 1] = v; }
@@ -126,7 +137,12 @@ export function loadBackend({ codePath, now, otherSpreadsheets = {} } = {}) {
       getActiveSheet: () => state.activeSheet,
       flush: () => {},
       getUi: () => ui,
-      newDataValidation: () => chain(),
+      newDataValidation: () => {
+        const rule = { type: null, values: [], allowInvalid: true, getCriteriaType: () => rule.type, getCriteriaValues: () => [rule.values, true], getAllowInvalid: () => rule.allowInvalid };
+        const b = { requireValueInList: (v) => ((rule.type = 'VALUE_IN_LIST'), (rule.values = v.slice()), b), setAllowInvalid: (x) => ((rule.allowInvalid = x), b), build: () => rule };
+        return b;
+      },
+      DataValidationCriteria: { VALUE_IN_LIST: 'VALUE_IN_LIST' },
       newConditionalFormatRule: () => chain(),
       newRichTextValue: () => { const rt = { text: '', url: '' }; const b = { setText: t => ((rt.text = t), b), setLinkUrl: u => ((rt.url = u), b), build: () => rt }; return b; },
       ProtectionType: { RANGE: 'RANGE', SHEET: 'SHEET' }
