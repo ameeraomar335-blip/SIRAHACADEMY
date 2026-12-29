@@ -258,11 +258,16 @@ What was changed:
 - **Errors.** Visitors get generic messages, and stack traces stay in the execution log. Log messages no longer include participants' email addresses.
 - **The travel form is no longer saved in the browser.** The full form, including IC, passport and health details, used to be stored in `localStorage` (`ss27-draft`). Drafts left by earlier visits are deleted when the page loads. The page tells visitors to submit in one session and warns before leaving with unsaved changes.
 - **Secrets.** The current files and the full git history were scanned for API keys, tokens and private keys, and none were found. The Apps Script `/exec` URL and the bank account shown on the Journey page are public by design.
+- **Security headers** (`_headers`, tested by S15 and W25):
+  - a strict Content-Security-Policy: scripts only from this site (plus the one-line motion check, allowed by its hash), forms only to Google Apps Script, fonts only from Google Fonts
+  - HSTS (6 months), nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy
+  - The Journey page's script now lives in `assets/js/pages/journey.js`, so no page needs inline scripts. A new inline script must either move to a file or have its hash added to `_headers` (S15 prints the hash).
 - **Admin protection is limited.** The admin area is the Google Sheet itself; there is no public admin page. System columns can be given *warning-only* protection from the menu. Full protection is not possible while the script, running as the owner, still needs to write those columns.
 
 Next steps (not done):
 
-- Add a Content-Security-Policy in `_headers` once the Journey page's inline scripts are moved to files, then test it on a preview deployment.
+- Domain email protection: add SPF (`v=spf1 -all`) and DMARC (`v=DMARC1; p=reject;`) TXT records in Cloudflare DNS while the domain sends no email.
+- Turn on 2-step verification for the Google, GitHub, Cloudflare and Exabytes accounts; keep domain lock and auto-renew on at Exabytes.
 - Review who has edit access to the spreadsheet and the Drive folder.
 
 ## Open questions for the business
@@ -285,6 +290,6 @@ Confirm these before launch. The site shows them as "to be announced" or uses th
 ## Known limitations
 
 - Rate limits and duplicate checks use Apps Script's cache. They hold for hours, not permanently, and are a deterrent rather than a guarantee. The per-edition email check in the sheet is permanent.
-- The Journey page is still one large HTML file with its own inline CSS and JavaScript. Splitting it would make a strict Content-Security-Policy possible.
+- The Journey page is still one large HTML file with its own inline CSS. Inline styles are allowed by the Content-Security-Policy (`style-src 'unsafe-inline'`); scripts are not.
 - Google Fonts are loaded from Google's servers.
 - The `?now=` URL parameter is a testing aid. It changes what a page shows, never what the server accepts.

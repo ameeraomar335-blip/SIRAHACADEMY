@@ -6,6 +6,7 @@ import { join, dirname, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { loadBackend } from './lib/gas-mock.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -124,7 +125,7 @@ test('S8 no SPA fallback: a top-level 404.html exists and no _redirects catch-al
 });
 
 test('S9 travel form is not persisted in the browser and the honeypot is present', () => {
-  const html = read(join(ROOT, 'journeys/journey-with-purpose/index.html'));
+  const html = read(join(ROOT, 'journeys/journey-with-purpose/index.html')) + read(join(ROOT, 'assets/js/pages/journey.js'));
   assert.doesNotMatch(html, /saveDraft|loadDraft|store\.set\('ss27-draft'/);
   assert.match(html, /store\.del\('ss27-draft'\)/, 'legacy drafts are removed on load');
   assert.match(html, /submit the form in one session/);
@@ -132,7 +133,10 @@ test('S9 travel form is not persisted in the browser and the honeypot is present
   assert.doesNotMatch(html, /SS27-DEMO/, 'no fake success');
   assert.doesNotMatch(html, /src="data:image\/[a-z]+;base64,[A-Za-z0-9+/]{2000}/, 'large images are files, not inline base64');
   // Only the personalisation helper may write to localStorage, and only the visitor's choice + country.
-  for (const f of files.filter(f => f.endsWith('.js') && !f.endsWith(join('lib', 'prefs.js')))) assert.doesNotMatch(read(f), /localStorage\.setItem/, rel(f));
+  for (const f of files.filter(f => f.endsWith('.js') && !f.endsWith(join('lib', 'prefs.js')) && !f.endsWith(join('pages', 'journey.js')))) assert.doesNotMatch(read(f), /localStorage\.setItem/, rel(f));
+  // The Journey page keeps only two harmless keys: the intro was seen, and the first name typed there.
+  const keys = [...read(join(ROOT, 'assets/js/pages/journey.js')).matchAll(/store\.set\('([^']+)'/g)].map(m => m[1]).sort();
+  assert.deepEqual(keys, ['ss27-gate-seen', 'ss27-name']);
   const prefs = read(join(ROOT, 'assets/js/lib/prefs.js'));
   assert.match(prefs, /JSON\.stringify\(\{ seeking: next\.seeking, country: next\.country \}\)/);
   assert.doesNotMatch(prefs, /email|phone|passport|icNo/i);
@@ -189,4 +193,28 @@ test('S14 after registering, each programme points to its own Telegram group (NA
   assert.doesNotMatch(naf, /tO7zLKkDs_hjMjM9/, 'NAF page must not link the Sembang group');
   assert.doesNotMatch(sem, /uPviDwvFvvwyMTY1/, 'Sembang page must not link the NAF group');
   assert.ok(existsSync(join(ROOT, 'assets/images/programmes/nisa-al-fajr-telegram-qr.png')));
+});
+
+test('S15 Content-Security-Policy: no inline script runs unless its hash is allowed, and no inline event handlers', () => {
+  const headers = read(join(ROOT, '_headers')).replace(/\r\n/g, '\n');
+  const csp = (headers.match(/^\s+Content-Security-Policy: (.+)$/m) || [])[1];
+  assert.ok(csp, '_headers sets a Content-Security-Policy');
+  const scriptSrc = (csp.match(/(?:^|;\s*)script-src ([^;]+)/) || [])[1] || '';
+  assert.doesNotMatch(scriptSrc, /unsafe-inline|unsafe-eval|\*/, 'script-src stays strict');
+  for (const d of ['https://script.google.com', 'https://script.googleusercontent.com']) assert.ok(csp.includes(d), 'connect-src allows ' + d);
+  const problems = [];
+  for (const f of htmlFiles) {
+    // Cloudflare builds from git, where files have LF line endings.
+    const html = read(f).replace(/\r\n/g, '\n');
+    for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
+      const attrs = m[1] || '';
+      if (/\ssrc=/.test(attrs) || /type="application\/(ld\+)?json"/.test(attrs)) continue;
+      const hash = "'sha256-" + createHash('sha256').update(m[2]).digest('base64') + "'";
+      if (!scriptSrc.includes(hash)) problems.push(rel(f) + ': inline script not allowed by CSP, add ' + hash + ' or move it to a file');
+    }
+    if (/<[a-z][^>]*\son[a-z]+=/i.test(html)) problems.push(rel(f) + ': inline on…= event handler (blocked by CSP)');
+    if (/href="javascript:/i.test(html)) problems.push(rel(f) + ': javascript: link (blocked by CSP)');
+  }
+  assert.deepEqual(problems, []);
+  assert.match(headers, /^\s+Strict-Transport-Security: max-age=\d{7,}/m, 'HSTS is set');
 });

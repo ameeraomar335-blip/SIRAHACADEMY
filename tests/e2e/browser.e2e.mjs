@@ -32,6 +32,21 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 /* ---------- static server (Cloudflare Pages-like) ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json' };
+// Response headers from _headers, applied like Cloudflare does (rules in order; "! Name" removes an earlier one),
+// so the Content-Security-Policy and other headers are tested with the real pages.
+const HEADER_RULES = [];
+for (const line of readFileSync(join(ROOT, '_headers'), 'utf8').split(/\r?\n/)) {
+  if (!line.trim() || line.trim().startsWith('#')) continue;
+  if (!/^\s/.test(line)) { HEADER_RULES.push({ re: new RegExp('^' + line.trim().split('*').map(x => x.replace(/[.+?^(){}|[\]\\$]/g, '\\$&')).join('.*') + '$'), ops: [] }); continue; }
+  const d = line.trim().match(/^!\s*(.+)$/), m = line.trim().match(/^([^:]+):\s*(.*)$/);
+  HEADER_RULES.at(-1).ops.push(d ? [d[1].trim().toLowerCase(), null] : [m[1].trim().toLowerCase(), m[2]]);
+}
+function hostHeaders(pathname) {
+  const h = {};
+  for (const r of HEADER_RULES) if (r.re.test(pathname)) for (const [k, v] of r.ops) { if (v === null) delete h[k]; else h[k] = v; }
+  delete h['strict-transport-security']; // HTTPS only; the test server is plain HTTP
+  return h;
+}
 const server = createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   let p = join(ROOT, decodeURIComponent(url.pathname));
@@ -41,10 +56,10 @@ const server = createServer((req, res) => {
     p = join(p, 'index.html');
   }
   if (p && existsSync(p) && statSync(p).isFile()) {
-    res.writeHead(200, { 'Content-Type': TYPES[extname(p)] || 'application/octet-stream' });
+    res.writeHead(200, { ...hostHeaders(url.pathname), 'Content-Type': TYPES[extname(p)] || 'application/octet-stream' });
     return res.end(readFileSync(p));
   }
-  res.writeHead(404, { 'Content-Type': TYPES['.html'] });
+  res.writeHead(404, { ...hostHeaders(url.pathname), 'Content-Type': TYPES['.html'] });
   res.end(readFileSync(join(ROOT, '404.html')));
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -75,6 +90,9 @@ async function open(path, { width = 1280, height = 900, reducedMotion = false, b
     external.push(u);
     req.abort();
   });
+  // Anything the Content-Security-Policy blocks counts as an error on the page.
+  await page.exposeFunction('__cspViolation', (v) => errors.push('CSP blocked: ' + v));
+  await page.evaluateOnNewDocument(() => document.addEventListener('securitypolicyviolation', (e) => window.__cspViolation(e.violatedDirective + ' ' + (e.blockedURI || 'inline') + ' at ' + e.sourceFile + ':' + e.lineNumber)));
   if (before) await page.evaluateOnNewDocument(before);
   const resp = await page.goto(BASE + path, { waitUntil: 'networkidle0' });
   page._errors = errors; page._external = external; page._status = resp.status();
@@ -595,6 +613,27 @@ await t('W23 Sembang Sirah form: live total, validation, upload and allowed fiel
   ok(/Registration has closed/.test(await text(ended, '#sem-form-card')), 'closed after the series');
   await ended.close();
   mock.reply = () => ({ ok: true, ref: 'NAF-MY-0001', type: 'Registration', status: 'New', emailed: true });
+});
+
+await t('W25 security headers are sent and the Content-Security-Policy really blocks injected scripts', async () => {
+  const res = await fetch(BASE + '/');
+  const csp = res.headers.get('content-security-policy') || '';
+  ok(/script-src 'self'/.test(csp), 'CSP header is sent');
+  eq(res.headers.get('x-content-type-options'), 'nosniff', 'nosniff');
+  eq(res.headers.get('cross-origin-opener-policy'), 'same-origin', 'COOP');
+  const p = await open('/journeys/journey-with-purpose/');
+  eq(p._errors.length, 0, 'Journey page runs under the CSP: ' + p._errors.join(' | '));
+  ok(await p.$('#reg'), 'Journey form rendered');
+  const ran = await p.evaluate(async () => {
+    window.__evil = false;
+    const sc = document.createElement('script'); sc.textContent = 'window.__evil = true'; document.body.appendChild(sc);
+    const img = document.createElement('img'); img.setAttribute('onerror', 'window.__evil = true'); img.src = '/nope.png'; document.body.appendChild(img);
+    await new Promise(r => setTimeout(r, 400));
+    return window.__evil;
+  });
+  eq(ran, false, 'injected inline script must not run');
+  ok(p._errors.some(e => /CSP blocked/.test(e)), 'the blocked script is reported');
+  await p.close();
 });
 
 await browser.close();

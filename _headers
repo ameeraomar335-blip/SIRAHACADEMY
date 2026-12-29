@@ -1,11 +1,18 @@
 # Cloudflare Pages response headers (https://developers.cloudflare.com/pages/configuration/headers/).
-# Vercel ignores this file. A Content-Security-Policy is intentionally not set yet: the
-# Journey with Purpose page relies on inline scripts. See README → Security → Next steps.
+# Vercel ignores this file.
+#
+# Content-Security-Policy: scripts only from this site, plus one inline line (the motion check
+# stamped into every page by tools/sync-partials.mjs, allowed by its sha256 hash; test S15 keeps
+# the hash in step). Forms post to Google Apps Script (script.google.com, which answers from
+# script.googleusercontent.com). Fonts come from Google Fonts. Inline style attributes are allowed.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=15552000
+  Cross-Origin-Opener-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-o+DFTVn+ren9UA7ZQzXeb9Ubix2rkwjzettbpQHz26E='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
 
 /assets/*
   Cache-Control: public, max-age=86400
