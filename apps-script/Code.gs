@@ -58,10 +58,12 @@ const CONFIG = {
   EVENT_NOTIFY_ADMIN: true,                 // notification email to ADMIN_EMAILS
   EVENT_WHATSAPP: '601149557037',           // official Sirah Academy WhatsApp (same as WHATSAPP)
   EVENT_CONSENT_VERSION: 'naf-consent-v2',
+  EVENT_TELEGRAM: 'https://t.me/+uPviDwvFvvwyMTY1',   // Nisa' Al-Fajr Telegram group (shown after registering)
 
   // ---- Sembang Sirah (paid evening classes) ----
   SEMBANG_SHEET_NAME: 'Sembang Sirah',
   SEMBANG_FOLDER_NAME: 'Sembang Sirah - Payment slips',
+  SEMBANG_TELEGRAM: 'https://t.me/+tO7zLKkDs_hjMjM9',  // Sembang Sirah Telegram group
   // The old Google Form responses sheet, read by importSembangFormResponses() (read-only).
   SEMBANG_FORM_SHEET_ID: '1aAHhgvAE294yvHEM3jDUc7yPN39suMh_43mOwmbzNqk',
 
@@ -787,10 +789,18 @@ function sendEventConfirmation_(r, ed) {
     row_('Programme', r.track) + row_('Join', r.joinMode) + row_('Location', r.city + ', ' + r.country) +
     (ed ? row_('Qiyam night', r.editionLabel) + row_('Dates', r.editionDates) + row_('Venue', r.venue) + row_('Time', ed.time) : '') + '</table>' +
     countryVenueHtml_(r) +
+    telegramHtml_(CONFIG.EVENT_TELEGRAM, "Nisa' Al-Fajr", '#3A1240') +
     '<p>Nisa\' Al-Fajr is free: there is nothing to pay.</p>' +
     '<p>Questions? Message Ameera on <a href="' + wa + '" style="color:#3A1240">WhatsApp</a>.</p>' +
     '<p>— The Sirah Academy team</p></div></div>';
   sendMail_({ to: r.email, subject: 'Welcome to ' + r.programme + ' · ' + r.ref, htmlBody: html, name: 'Sirah Academy' });
+}
+
+/** "Join the Telegram group" box for confirmation emails. Empty when no link is set. */
+function telegramHtml_(url, name, color) {
+  if (!/^https:\/\/t\.me\//.test(String(url || ''))) return '';
+  return '<p style="text-align:center;margin:20px 0"><a href="' + esc_(url) + '" style="display:inline-block;background:#1A75A8;color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:999px">Join the ' + esc_(name) + ' Telegram group</a><br>' +
+    '<span style="font-size:13px;color:' + color + '">Updates and reminders are shared there.</span></p>';
 }
 
 /** Venue, full address and local contact for offline joiners in a country listed in EVENT_COUNTRY_INFO. */
@@ -1053,6 +1063,7 @@ function sendSembangConfirmation_(r) {
     '<table style="width:100%;font-size:14px;border-collapse:collapse">' +
     row_('Package', r.packageName) + row_('Sessions', r.sessionsText.replace(/\n/g, ' / ')) + row_('Amount', 'RM ' + r.amount) +
     row_('Join', r.joinMode === 'Online' ? 'Online (the link will be shared before the class)' : 'At Komunal Cafe, Bukit Rimau, Shah Alam · 8.00 PM – 10.00 PM') + '</table>' +
+    telegramHtml_(CONFIG.SEMBANG_TELEGRAM, 'Sembang Sirah', '#5E1226') +
     '<p>Questions? Message Ameera on <a href="' + wa + '" style="color:#5E1226">WhatsApp</a>.</p>' +
     '<p>— The Sirah Academy team</p></div></div>';
   sendMail_({ to: r.email, subject: 'Sembang Sirah registration received · ' + r.ref, htmlBody: html, name: 'Sirah Academy' });

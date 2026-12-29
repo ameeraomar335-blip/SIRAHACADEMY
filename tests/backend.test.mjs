@@ -454,3 +454,16 @@ test('B1c Türkiye: offline joiners get the private venue address and local cont
   assert.equal(r.ok, true, r.error);
   assert.match(be.state.mail[4].htmlBody, /full address on WhatsApp/);
 });
+
+test('B1d confirmation e-mails link the right Telegram group', () => {
+  const be = fresh();
+  let r = naf(be, {});
+  assert.equal(r.ok, true, r.error);
+  assert.match(be.state.mail[0].htmlBody, /https:\/\/t\.me\/\+uPviDwvFvvwyMTY1/);
+  assert.doesNotMatch(be.state.mail[1].htmlBody, /t\.me/, 'admin notification does not need the group link');
+  r = sem(be, {});
+  assert.equal(r.ok, true, r.error);
+  const semMail = be.state.mail.find(m => /Sembang Sirah registration received/.test(m.subject)).htmlBody;
+  assert.match(semMail, /https:\/\/t\.me\/\+tO7zLKkDs_hjMjM9/);
+  assert.doesNotMatch(semMail, /uPviDwvFvvwyMTY1/);
+});

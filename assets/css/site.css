@@ -982,3 +982,10 @@ h1,h2,h3,h4{font-weight:700;letter-spacing:-.015em}
 .form-status p{margin:0 0 8px}
 .form-status .wa-backup{margin-top:4px;background:#1F7A47;border-color:#1F7A47;color:#fff}
 .form-status .wa-backup:hover{background:#17633A}
+
+/* Telegram group after registration */
+.btn.tg{--btn-bg:#1A75A8;--btn-fg:#fff}
+.tg-join{margin:20px auto 0;max-width:440px;padding:16px 18px;border-radius:16px;background:rgba(34,158,217,.07);border:1px solid rgba(34,158,217,.25)}
+.tg-join p{margin:0}
+.tg-qr{display:block;width:168px;height:168px;margin:14px auto 6px;border-radius:12px;background:#fff}
+@media (max-width:640px){.tg-qr,.tg-qr-cap{display:none}}

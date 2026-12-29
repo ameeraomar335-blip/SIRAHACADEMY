@@ -300,6 +300,8 @@ await t('W13 successful registration (mock backend) shows the server reference a
   await p.click('#naf-submit');
   await p.waitForSelector('#naf-success:not([hidden])', { timeout: 5000 });
   ok((await text(p, '#success-ref')).includes('NAF-MY-0001'), 'reference shown');
+  ok(await p.$eval('#success-tg', (el) => el.href === 'https://t.me/+uPviDwvFvvwyMTY1' && el.offsetParent !== null), 'Telegram group button shown');
+  ok(await p.$eval('#naf-success .tg-qr', (el) => el.complete && el.naturalWidth === 480 && el.offsetParent !== null), 'Telegram QR shown on desktop');
   ok(/You're in/.test(await text(p, '#success-title')), 'title');
   ok(/confirm your place at the qiyam night/.test(await text(p, '#success-text')), 'night wording');
   const post = mock.calls.find(c => c.method === 'POST');
@@ -532,6 +534,7 @@ await t('W23 Sembang Sirah form: live total, validation, upload and allowed fiel
   await p.click('#sem-submit');
   await p.waitForSelector('#sem-success:not([hidden])', { timeout: 5000 });
   ok((await text(p, '#sem-success-ref')).includes('SEM-0026'), 'reference shown');
+  ok(await p.$eval('#sem-success-tg', (el) => el.href === 'https://t.me/+tO7zLKkDs_hjMjM9' && el.offsetParent !== null), 'Telegram group button shown');
   ok(/RM69/.test(await text(p, '#sem-success-text')), 'amount in confirmation');
   const post = mock.calls.find(c => c.method === 'POST');
   eq(post.body.action, 'register_sembang', 'action');

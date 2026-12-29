@@ -178,3 +178,15 @@ test('S13 the Türkiye venue address stays private: only the venue name is on th
   assert.match(data, /Triplet Malezya Home \(Halkalı\)/);
   assert.match(data, /905521632941/);
 });
+
+test('S14 after registering, each programme points to its own Telegram group (NAF also shows a scannable QR)', () => {
+  const naf = read(join(ROOT, 'programmes/nisa-al-fajr/index.html'));
+  const sem = read(join(ROOT, 'programmes/sembang-sirah/index.html'));
+  const box = (html, id) => html.slice(html.indexOf('id="' + id + '"'), html.indexOf('</section>', html.indexOf('id="' + id + '"')));
+  assert.match(box(naf, 'naf-success'), /href="https:\/\/t\.me\/\+uPviDwvFvvwyMTY1"/);
+  assert.match(box(naf, 'naf-success'), /nisa-al-fajr-telegram-qr\.png/);
+  assert.match(box(sem, 'sem-success'), /href="https:\/\/t\.me\/\+tO7zLKkDs_hjMjM9"/);
+  assert.doesNotMatch(naf, /tO7zLKkDs_hjMjM9/, 'NAF page must not link the Sembang group');
+  assert.doesNotMatch(sem, /uPviDwvFvvwyMTY1/, 'Sembang page must not link the NAF group');
+  assert.ok(existsSync(join(ROOT, 'assets/images/programmes/nisa-al-fajr-telegram-qr.png')));
+});
