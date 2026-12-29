@@ -55,7 +55,7 @@ test('B1 NAF registration is accepted and stored in the Event Registrations tab'
   assert.equal(row['Edition ID'], 'NAF-MY-1');
   assert.equal(row['Status'], 'New');
   assert.equal(row['Email'], 'test.one@example.test');
-  assert.equal(row['Track'], 'Tilawah Bersama + Qiyam');
+  assert.equal(row['Track'], 'Tilawah Together + Qiyam');
   assert.equal(row['Join mode'], 'Offline');
   assert.equal(row['State / city'], 'Shah Alam, Selangor');
   assert.equal(row['Type'], 'Registration');
@@ -156,7 +156,7 @@ test('B5b sign-ups need no qiyam night; online, Tilawah-only and other countries
   assert.equal(r.status, 'New');
   assert.equal(r.ref, 'NAF-MY-0001');
   let row = be.sheet(EVENT_TAB).records()[0];
-  assert.equal(row['Track'], 'Tilawah Bersama');
+  assert.equal(row['Track'], 'Tilawah Together');
   assert.equal(row['Edition ID'], '');
   assert.equal(row['Venue'], '');
   assert.match(be.state.mail[0].htmlBody, /add you to a group/);

@@ -21,7 +21,7 @@ const OFFICIAL = { name: 'Ameera', display: '+60 11-4955 7037', wa: '60114955703
 export const CONTACTS = { official: OFFICIAL, sembang: OFFICIAL, journey: OFFICIAL, general: OFFICIAL };
 
 export const SPEAKER = {
-  name: 'Ustazah Nabihah Zakaria',
+  name: 'Ustazah Siti Nabihah Zakaria',
   line: 'Stories that touch the heart and stir reflection.',
   handle: '@nabihahzakaria11',
   handleNetworks: 'TikTok · Instagram · Threads',
@@ -45,7 +45,7 @@ export const PROGRAMMES = [
     imageAlt: 'Illustration of a night sirah circle: lanterns, an arched window with a crescent moon, an open book and a glass of tea',
     imagePosition: '50% 50%',
     tagline: 'Reclaim your heart · Prepare your soul · Live your Ramadan',
-    summary: 'A three-part night series with Ustazah Nabihah Zakaria: stories of the Prophet ﷺ and the sahabah to prepare the heart for Ramadan.',
+    summary: 'A three-part night series with Ustazah Siti Nabihah Zakaria: stories of the Prophet ﷺ and the sahabah to prepare the heart for Ramadan.',
     location: 'Komunal Cafe, Bukit Rimau, Shah Alam',
     dateText: 'Dec 2026 – Feb 2027 · 3 nights',
     contact: 'sembang',
@@ -71,14 +71,14 @@ export const PROGRAMMES = [
     imageAlt: 'Illustration of a night sky turning to dawn over a mosque, with stars and a crescent moon',
     imagePosition: '50% 50%',
     tagline: 'Quran & qiyam with other sisters, Rejab to Ramadan',
-    summary: 'Two free ways for Muslimah to get ready for Ramadan together: Tilawah Bersama (read one juz a day with a group) and Qiyam (overnight qiyam nights, or a wake-up call to pray at home). Online or near you.',
+    summary: 'Two free ways for Muslimah to get ready for Ramadan together: Tilawah Together (read one juz a day with a group) and Qiyam (overnight qiyam nights, or a wake-up call to pray at home). Online or near you.',
     location: 'Malaysia · Egypt · Türkiye',
     dateText: 'Editions in Malaysia and Egypt; Türkiye to be announced',
     contact: 'general',
     cardClass: 'theme-naf-card',
     plain: 'Free, for Muslimah. Pick one or both: read one juz of the Quran a day with a group, or wake up for qiyam with other sisters. Join online from anywhere, or offline near you. Rejab to Ramadan.',
     glance: [
-      ['Choose', 'Tilawah Bersama · Qiyam · or both'],
+      ['Choose', 'Tilawah Together · Qiyam · or both'],
       ['Who', 'Muslimah · young and young at heart'],
       ['Where', 'Online, or offline near you'],
       ['Cost', 'Free']
@@ -160,14 +160,14 @@ export const NAF_EDITIONS = [
   { id: 'NAF-MY-1', country: 'Malaysia', label: 'Edition 1', mode: 'register',
     dateText: '31 December 2026 – 1 January 2027',
     start: '2026-12-31T18:00:00+08:00', end: '2027-01-01T10:00:00+08:00',
-    venue: 'Masjid Syakirin, KLCC, Kuala Lumpur', timeText: '6.00 PM – 10.00 AM (1 January)' },
+    venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', mapsUrl: 'https://maps.app.goo.gl/BuSoC48Ka4FUTFg77', timeText: '6.00 PM – 10.00 AM (1 January)' },
   // Year not supplied: set `year`, `start` and `end` once confirmed.
   { id: 'NAF-MY-2', country: 'Malaysia', label: 'Edition 2', mode: 'interest',
     dateText: '13–14 February', year: null, start: null, end: null,
-    venue: 'MyDC, Wangsa Maju', timeText: null },
+    venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', mapsUrl: 'https://maps.app.goo.gl/BuSoC48Ka4FUTFg77', timeText: null },
   { id: 'NAF-MY-3', country: 'Malaysia', label: 'Edition 3', mode: 'interest',
     dateText: '20–21 March', year: null, start: null, end: null,
-    venue: 'MyDC, Wangsa Maju', timeText: null },
+    venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', mapsUrl: 'https://maps.app.goo.gl/BuSoC48Ka4FUTFg77', timeText: null },
   // Egypt: dates as supplied; year, venue and time not confirmed.
   { id: 'NAF-EG-1', country: 'Egypt', label: 'Edition 1', mode: 'interest',
     dateText: '31 December & 1 January', year: null, start: null, end: null, venue: null, timeText: null },

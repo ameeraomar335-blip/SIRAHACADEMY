@@ -121,10 +121,10 @@ const JOURNEY_FILE_KEYS = ['passport', 'photo', 'vaccine', 'receipt'];
 
 // Event registration fields (Nisa' Al-Fajr). Unknown fields are rejected.
 // Keep EVENT_TRACKS / EVENT_JOIN_MODES identical to NAF_TRACKS / NAF_JOIN_MODES in assets/js/data/programmes.js.
-const EVENT_TRACKS = ['Tilawah', 'Qiyam', 'Both'];          // Tilawah Bersama, Qiyam, or both
+const EVENT_TRACKS = ['Tilawah', 'Qiyam', 'Both'];          // Tilawah Together, Qiyam, or both
 const EVENT_JOIN_MODES = ['Online', 'Offline', 'Either'];
 const EVENT_OTHER_COUNTRY = 'Other';                         // anyone outside the listed countries
-const EVENT_TRACK_NAMES = { Tilawah: 'Tilawah Bersama', Qiyam: 'Qiyam', Both: 'Tilawah Bersama + Qiyam' };
+const EVENT_TRACK_NAMES = { Tilawah: 'Tilawah Together', Qiyam: 'Qiyam', Both: 'Tilawah Together + Qiyam' };
 const EVENT_FIELD_RULES = {
   track:        { req: true, oneOf: EVENT_TRACKS },
   joinMode:     { req: true, oneOf: EVENT_JOIN_MODES },
@@ -152,12 +152,12 @@ const EVENT_PROGRAMMES = {
 };
 const EVENT_EDITIONS = [
   { id: 'NAF-MY-1', programme: 'nisa-al-fajr', country: 'Malaysia', label: 'Edition 1', mode: 'register',
-    dates: '31 December 2026 – 1 January 2027', venue: 'Masjid Syakirin, KLCC, Kuala Lumpur', time: '6.00 PM – 10.00 AM (1 January)',
+    dates: '31 December 2026 – 1 January 2027', venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', time: '6.00 PM – 10.00 AM (1 January)',
     start: '2026-12-31T18:00:00+08:00', end: '2027-01-01T10:00:00+08:00' },
   { id: 'NAF-MY-2', programme: 'nisa-al-fajr', country: 'Malaysia', label: 'Edition 2', mode: 'interest',
-    dates: '13–14 February (year to be confirmed)', venue: 'MyDC, Wangsa Maju', time: '', start: '', end: '' },
+    dates: '13–14 February (year to be confirmed)', venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', time: '', start: '', end: '' },
   { id: 'NAF-MY-3', programme: 'nisa-al-fajr', country: 'Malaysia', label: 'Edition 3', mode: 'interest',
-    dates: '20–21 March (year to be confirmed)', venue: 'MyDC, Wangsa Maju', time: '', start: '', end: '' },
+    dates: '20–21 March (year to be confirmed)', venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', time: '', start: '', end: '' },
   { id: 'NAF-EG-1', programme: 'nisa-al-fajr', country: 'Egypt', label: 'Edition 1', mode: 'interest',
     dates: '31 December & 1 January (year to be confirmed)', venue: '', time: '', start: '', end: '' },
   { id: 'NAF-EG-2', programme: 'nisa-al-fajr', country: 'Egypt', label: 'Edition 2', mode: 'interest',
@@ -583,7 +583,7 @@ function submitRegistration_(payload) {
  *  { action: 'register_event', fields: { track, joinMode, country, countryOther?, city, editionId?,
  *    fullName, email, phone, consent, website? }, meta?: { submissionId?, page? } }
  *  → { ok: true, ref, type: 'Sign-up'|'Registration'|'Interest', status, duplicate?, emailed }
- *  Sign-up      = joins Tilawah Bersama and/or Qiyam (online, or offline when venues are set)
+ *  Sign-up      = joins Tilawah Together and/or Qiyam (online, or offline when venues are set)
  *  Registration = also asks for a confirmed offline qiyam night (edition mode 'register')
  *  Interest     = also asks for an offline qiyam night whose details are not final
  *  No payment records are created: pricing/payment for events is not approved yet.

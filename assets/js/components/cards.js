@@ -73,7 +73,7 @@ export function editionCard(ed, t) {
     <h3>${ed.dateText ? esc(ed.dateText) : 'Dates to be announced'}</h3>
     <dl>
       <dt>Date</dt><dd>${dateLine}</dd>
-      <dt>Venue</dt><dd>${tbc(ed.venue)}</dd>
+      <dt>Venue</dt><dd>${tbc(ed.venue)}${ed.venue && ed.mapsUrl ? ` · <a href="${esc(ed.mapsUrl)}" target="_blank" rel="noopener">Google Maps</a>` : ''}</dd>
       <dt>Time</dt><dd>${tbc(ed.timeText)}</dd>
     </dl>
     ${badge(st.key, st.label)}

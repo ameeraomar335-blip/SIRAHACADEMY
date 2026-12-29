@@ -1,5 +1,5 @@
 /**
- * Nisa' Al-Fajr page: two programmes (Tilawah Bersama, Qiyam), offline qiyam nights
+ * Nisa' Al-Fajr page: two programmes (Tilawah Together, Qiyam), offline qiyam nights
  * by country (accessible tabs), night-flow timeline and one registration form.
  * Nights come from assets/js/data/programmes.js; the backend validates everything again.
  */
@@ -14,7 +14,7 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tabs = $('#country-tabs'), panel = $('#country-panel');
 const editionsFor = (country) => NAF_EDITIONS.filter((e) => e.country === country);
 const registrable = (e) => editionState(e, t).canRegister;
-const TRACK_NAME = { Tilawah: 'Tilawah Bersama', Qiyam: 'Qiyam', Both: 'Tilawah Bersama and Qiyam' };
+const TRACK_NAME = { Tilawah: 'Tilawah Together', Qiyam: 'Qiyam', Both: 'Tilawah Together and Qiyam' };
 
 /* ---------- night flow ---------- */
 $('#night-flow').innerHTML = NAF_NIGHT_FLOW.map((step, i) =>
@@ -134,7 +134,7 @@ function goToForm(focusSel) {
 }
 
 document.addEventListener('click', (e) => {
-  /* "Join Tilawah Bersama" / "Join Qiyam" / "I want both" */
+  /* "Join Tilawah Together" / "Join Qiyam" / "I want both" */
   const tb = e.target.closest('[data-pick-track]');
   if (tb) {
     setRadio('track', tb.dataset.pickTrack);

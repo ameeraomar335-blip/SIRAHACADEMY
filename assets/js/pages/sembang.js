@@ -7,7 +7,7 @@ const gcal = (s) => {
   const z = (iso) => new Date(iso).toISOString().replace(/[-:]|\.\d{3}/g, '');
   const q = new URLSearchParams({ action: 'TEMPLATE', text: `Sembang Sirah · Session ${s.no}: ${s.title}`,
     dates: z(s.start) + '/' + z(s.end), location: SEMBANG.venue,
-    details: 'Sembang Sirah with Ustazah Nabihah Zakaria. https://sirahacademy.com/programmes/sembang-sirah/' });
+    details: 'Sembang Sirah with Ustazah Siti Nabihah Zakaria. https://sirahacademy.com/programmes/sembang-sirah/' });
   return 'https://calendar.google.com/calendar/render?' + q.toString();
 };
 import { badge } from '../components/cards.js';
