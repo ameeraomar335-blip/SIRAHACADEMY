@@ -301,6 +301,7 @@ await t('W13 successful registration (mock backend) shows the server reference a
   await p.waitForSelector('#naf-success:not([hidden])', { timeout: 5000 });
   ok((await text(p, '#success-ref')).includes('NAF-MY-0001'), 'reference shown');
   ok(await p.$eval('#success-tg', (el) => el.href === 'https://t.me/+uPviDwvFvvwyMTY1' && el.offsetParent !== null), 'Telegram group button shown');
+  await p.waitForFunction(() => { const el = document.querySelector('#naf-success .tg-qr'); return el && el.complete && el.naturalWidth > 0; }, { timeout: 5000 }).catch(() => {});
   ok(await p.$eval('#naf-success .tg-qr', (el) => el.complete && el.naturalWidth === 480 && el.offsetParent !== null), 'Telegram QR shown on desktop');
   ok(/You're in/.test(await text(p, '#success-title')), 'title');
   ok(/confirm your place at the qiyam night/.test(await text(p, '#success-text')), 'night wording');

@@ -56,7 +56,7 @@ function renderPanel(country) {
   }
   const incomplete = real.some((e) => !e.start || !e.venue || !e.timeText);
   panel.innerHTML = `<div class="edition-grid">${real.map((e) => editionCard(e, t)).join('')}</div>` +
-    (incomplete ? `<p class="center muted small" style="margin-top:18px">Dates are shown as announced. Remaining details (such as time and venue) will be announced.</p>` : '') +
+    (incomplete ? `<p class="center muted small" style="margin-top:18px">Dates are shown as announced. Remaining details (such as ${real.some((e) => !e.venue) ? 'time and venue' : 'time'}) will be announced.</p>` : '') +
     addressNote(country) +
     contactLine(country).replace('class="muted small', 'class="center muted small');
 }
