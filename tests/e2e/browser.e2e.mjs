@@ -496,6 +496,14 @@ await t('W21 "Find your path" recommends a programme, remembers it on this devic
   ok((await text(p, '#path-result')).includes("Nisa' Al-Fajr"), 'worship → Nisa\' Al-Fajr');
   eq(await p.$eval('#featured-programmes .p-card', c => c.dataset.programme), 'nisa-al-fajr', 'recommended card first');
   ok(await p.$('#featured-programmes .p-card.is-recommended .for-you'), 'recommended ribbon');
+  // On narrow cards (small phones) the ribbon must not cover the category label.
+  for (const w of [320, 390, 1366]) {
+    const q = await open('/programmes/', { width: w, before: () => localStorage.setItem('sa-pref', JSON.stringify({ seeking: 'worship' })) });
+    const bad = await q.$eval('.p-card.is-recommended', c => { const a = c.querySelector('.cat').getBoundingClientRect(), f = c.querySelector('.for-you').getBoundingClientRect(), m = c.querySelector('.media').getBoundingClientRect();
+      return !(a.right <= f.left || f.right <= a.left || a.bottom <= f.top || f.bottom <= a.top) || f.left < m.left || f.right > m.right; });
+    eq(bad, false, w + 'px: ribbon overlaps the category label or leaves the image');
+    await q.close();
+  }
   ok(/Next for you/.test(await text(p, '#next-up')), 'hero next-up personalised');
   eq(await p.evaluate(() => localStorage.getItem('sa-pref')), '{"seeking":"worship"}', 'only the choice is stored');
   ok(!(await p.$('.choice[data-seeking="abroad"]')), 'no separate abroad option');

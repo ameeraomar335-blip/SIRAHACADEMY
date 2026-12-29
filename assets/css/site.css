@@ -513,7 +513,7 @@ a.arch:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 .p-card dl.glance dt{font-family:var(--caps);font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);padding-top:3px}
 .p-card dl.glance dd{margin:0;color:var(--ink)}
 .p-card .actions .btn{width:100%;justify-content:center}
-.p-card .for-you{position:absolute;right:14px;top:14px;background:var(--accent);color:var(--on-accent);font-size:.72rem;font-weight:600;letter-spacing:.04em;padding:.4em .9em;border-radius:999px;box-shadow:var(--shadow-sm)}
+.p-card .for-you{position:absolute;left:14px;bottom:14px;max-width:calc(100% - 28px);background:var(--accent);color:var(--on-accent);font-size:.72rem;font-weight:600;letter-spacing:.04em;padding:.4em .9em;border-radius:999px;box-shadow:var(--shadow-sm)}
 .p-card.is-recommended{outline:2px solid var(--accent);outline-offset:4px}
 
 /* Journey with Purpose, explained (deep burgundy band) */
