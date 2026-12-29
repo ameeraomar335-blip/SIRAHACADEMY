@@ -250,7 +250,20 @@ form.addEventListener('submit', async (e) => {
     form.hidden = true;
     const ok = $('#naf-success'); ok.hidden = false; ok.focus();
   } catch (err) {
-    errBox.innerHTML = `${esc(err.message || 'Something went wrong.')} Your details are still here. Please try again, or <a href="https://wa.me/${CONTACTS.general.wa}" target="_blank" rel="noopener">WhatsApp Ameera</a>.`;
+    // Backup: if the form cannot be saved, the visitor sends the same details on WhatsApp in one tap.
+    const ed = NAF_EDITIONS.find((x) => x.id === fields.editionId);
+    const backup = [
+      "Assalamualaikum Ameera, the Nisa' Al-Fajr form did not go through, so here are my details:",
+      'Name: ' + fields.fullName,
+      'Email: ' + fields.email,
+      'WhatsApp: ' + fields.phone,
+      'Programme: ' + TRACK_NAME[fields.track] + ' (' + fields.joinMode + ')',
+      'Location: ' + fields.city + ', ' + (other ? fields.countryOther : fields.country),
+      ed ? 'Qiyam night: ' + ed.country + ' ' + ed.label + ' · ' + (ed.dateText || 'dates to be announced') : ''
+    ].filter(Boolean).join('\n');
+    errBox.innerHTML = `<p>${esc(err.message || 'Something went wrong.')} Your details are still here, so you can try again.</p>
+      <p>Or send the same details to Ameera on WhatsApp in one tap, and we will register you:</p>
+      <a class="btn sm wa-backup" href="https://wa.me/${CONTACTS.general.wa}?text=${encodeURIComponent(backup)}" target="_blank" rel="noopener">Send my details on WhatsApp</a>`;
     errBox.hidden = false;
     errBox.focus?.();
   } finally {

@@ -143,6 +143,12 @@ if (form && !open.length) {
     return { name: file.name, type: file.type, data: await toBase64(file) };
   }
 
+  // The visible label of a chosen option card, e.g. "2-session bundle" or "Session 2: Prepare Your Soul".
+  const optLabel = (name, value) => {
+    const input = [...form.querySelectorAll(`input[name="${name}"]`)].find((i) => i.value === value);
+    const b = input && input.closest('label') && input.closest('label').querySelector('b');
+    return b ? b.textContent.trim() : value;
+  };
   const submitBtn = $('#sem-submit');
   const submissionId = newSubmissionId();
   let busy = false;
@@ -183,7 +189,20 @@ if (form && !open.length) {
       form.hidden = true;
       const ok = $('#sem-success'); ok.hidden = false; ok.focus();
     } catch (err) {
-      errBox.innerHTML = `${esc(err.message || 'Something went wrong.')} Your details are still here. Please try again, or <a href="https://wa.me/${CONTACTS.sembang.wa}" target="_blank" rel="noopener">WhatsApp Ameera</a>.`;
+      // Backup: send the same details on WhatsApp in one tap (the payment slip goes in the chat).
+      const backup = [
+        'Assalamualaikum Ameera, the Sembang Sirah form did not go through, so here are my details:',
+        'Name: ' + fields.fullName,
+        'Email: ' + fields.email,
+        'WhatsApp: ' + fields.phone,
+        'Join: ' + (fields.joinMode === 'Online' ? 'Online' : 'At the café'),
+        'Package: ' + optLabel('package', fields.package) + (fields.package === 'SINGLE' ? ' (' + (picked().map((id) => optLabel('session', id)).join(', ') || 'sessions not chosen') + ')' : ''),
+        q && q.amount != null ? 'Amount: RM' + q.amount : '',
+        'I will send my payment slip here.'
+      ].filter(Boolean).join('\n');
+      errBox.innerHTML = `<p>${esc(err.message || 'Something went wrong.')} Your details are still here, so you can try again.</p>
+        <p>Or send the same details and your payment slip to Ameera on WhatsApp, and we will register you:</p>
+        <a class="btn sm wa-backup" href="https://wa.me/${CONTACTS.sembang.wa}?text=${encodeURIComponent(backup)}" target="_blank" rel="noopener">Send my details on WhatsApp</a>`;
       errBox.hidden = false;
       if (errBox.focus) errBox.focus();
     } finally {

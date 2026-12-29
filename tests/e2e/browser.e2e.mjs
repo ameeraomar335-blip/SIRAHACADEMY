@@ -335,6 +335,8 @@ await t('W14 backend errors are shown; no fake confirmation', async () => {
   eq(await p.$eval('#naf-success', e => e.hidden), true, 'success stays hidden');
   eq(await p.$eval('#naf-form', e => e.hidden), false, 'form still visible with details');
   eq(await p.$eval('#f-name', e => e.value), 'Test Muslimah', 'details kept');
+  const waNaf = decodeURIComponent(await p.$eval('#form-error .wa-backup', a => a.href));
+  ok(waNaf.startsWith('https://wa.me/601149557037?text=') && /Name: Test Muslimah/.test(waNaf) && /Qiyam night: Malaysia Edition 1/.test(waNaf), 'WhatsApp backup carries the details');
   await p.close();
   mock.reply = () => ({ ok: true, ref: 'NAF-MY-0001', type: 'Registration', status: 'New', emailed: true });
 });
@@ -554,6 +556,8 @@ await t('W23 Sembang Sirah form: live total, validation, upload and allowed fiel
   await q.click('#sem-submit');
   await q.waitForSelector('#sem-error:not([hidden])', { timeout: 5000 });
   ok(/has closed/.test(await text(q, '#sem-error')), 'error text');
+  const waSem = decodeURIComponent(await q.$eval('#sem-error .wa-backup', a => a.href));
+  ok(/Name: Test Sembang/.test(waSem) && /Package: 2-session bundle/.test(waSem) && /payment slip/.test(waSem), 'Sembang WhatsApp backup carries the details');
   eq(await q.$eval('#sem-success', e => e.hidden), true, 'success stays hidden');
   await q.close();
   // After Session 2 starts: no bundle, only Session 3; after the series: form closed.
