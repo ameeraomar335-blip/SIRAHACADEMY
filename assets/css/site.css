@@ -995,3 +995,11 @@ h1,h2,h3,h4{font-weight:700;letter-spacing:-.015em}
 .theme-naf .prog-poster{max-width:540px}
 @media (max-width:860px){.theme-naf .prog-hero-grid{grid-template-columns:1fr}.theme-naf .prog-poster{max-width:560px;width:100%}}
 .prog-hero .title-stack .arabic-name{padding-bottom:.18em}
+
+/* Hero: the "Coming up next" card is exactly as wide as the button row above it */
+.hero-v3 .hero-actions{display:inline-grid;grid-template-columns:minmax(0,1fr);max-width:100%}
+.hero-v3 .hero-actions .next-up{width:0;min-width:100%;max-width:none}
+@media (max-width:420px){.hero-v3 .hero-actions{display:grid}}
+
+/* Very small phones (e.g. 320px): logo, name and Menu button fit on one line */
+@media (max-width:374px){.brand{gap:8px}.brand img{height:30px}.brand span{font-size:.7rem;letter-spacing:.14em}.nav-toggle{padding:0 11px;gap:6px}}

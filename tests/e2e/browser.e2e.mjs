@@ -424,6 +424,28 @@ await t('W19 mobile (390px): menu toggle works and no page overflows horizontall
   }
 });
 
+await t('W19b every page fits small phones to large screens; header and "Coming up next" stay aligned', async () => {
+  for (const [w, h] of [[320, 640], [1024, 768], [2560, 1440]]) {
+    for (const path of PAGES) {
+      const p = await open(path, { width: w, height: h });
+      const overflow = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      ok(overflow <= 1, `${path} @${w}px horizontal overflow ${overflow}px`);
+      if (w === 320 && path !== '/journeys/journey-with-purpose/') {
+        const gap = await p.evaluate(() => document.querySelector('.nav-toggle').getBoundingClientRect().left - document.querySelector('.brand span').getBoundingClientRect().right);
+        ok(gap >= 4, `${path} @320px: Menu button overlaps the name (${Math.round(gap)}px)`);
+      }
+      await p.close();
+    }
+  }
+  for (const w of [390, 768, 1366]) {
+    const p = await open('/', { width: w, height: 900 });
+    await p.waitForSelector('#next-up:not([hidden])');
+    const [row, card] = await p.evaluate(() => [document.querySelector('.hero-actions .btn-row'), document.querySelector('#next-up')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
+    ok(Math.abs(row[0] - card[0]) <= 1 && Math.abs(row[1] - card[1]) <= 1, `@${w}px: "Coming up next" ${card} not aligned with buttons ${row}`);
+    await p.close();
+  }
+});
+
 await t('W20 accessibility basics: skip link, landmarks, current page, labelled controls, reduced motion', async () => {
   for (const path of PAGES.filter(x => !x.startsWith('/journeys/journey'))) {
     const p = await open(path, { reducedMotion: true });

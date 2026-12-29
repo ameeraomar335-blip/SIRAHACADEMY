@@ -33,7 +33,7 @@ function renderNextUp(pref) {
   const when = n ? n.label.replace(/^Next: /, '') : '';
   box.innerHTML = `<span class="nu-date" aria-hidden="true"><b>${esc(String(d.day))}</b>${esc(d.mon)}</span>
     <span class="nu-text"><span class="k">${preferred && e.programmeId === preferred.id ? 'Next for you' : 'Coming up next'}</span>
-    <b>${esc(e.programme)}</b><small>${esc(e.title)} · ${esc(when)}</small></span>
+    <b>${esc(e.programme)}</b><small>${esc(e.title)}${when ? ` · <span class="nowrap">${esc(when)}</span>` : ''}</small></span>
     <span class="nu-go" aria-hidden="true">→</span>`;
   box.hidden = false;
 }
