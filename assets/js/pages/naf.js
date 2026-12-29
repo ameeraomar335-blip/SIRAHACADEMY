@@ -27,6 +27,18 @@ tabs.innerHTML = NAF_COUNTRIES.map((c) => {
 }).join('');
 const tabEls = $$('[role="tab"]', tabs);
 
+/** "Questions in Türkiye? WhatsApp Sister Iman" for countries with a local contact. */
+function contactLine(country) {
+  const c = (NAF_COUNTRIES.find((x) => x.name === country) || {}).contact;
+  return c ? `<p class="muted small edition-contact">Questions about ${esc(country)}? WhatsApp ${esc(c.name)} at <a href="https://wa.me/${esc(c.wa)}" target="_blank" rel="noopener">${esc(c.phone)}</a>.</p>` : '';
+}
+
+/** Countries whose venue address is private: say it is sent after registering. */
+function addressNote(country) {
+  const c = NAF_COUNTRIES.find((x) => x.name === country) || {};
+  return c.venue ? `<p class="center muted small" style="margin-top:14px">The full address of ${esc(c.venue)} is sent to you after you register.</p>` : '';
+}
+
 function renderPanel(country) {
   const list = editionsFor(country);
   const real = list.filter((e) => !e.placeholder);
@@ -35,14 +47,18 @@ function renderPanel(country) {
     panel.innerHTML = `<div class="edition-empty">
       <p class="eyebrow center">${esc(country)}</p>
       <h3>Upcoming ${esc(country)} Editions – Dates to Be Announced</h3>
-      <p class="muted">Dates and venues for ${esc(country)} have not been announced yet.${ph ? ' Register your interest and we will let you know first. You can still join online now.' : ''}</p>
+      <p class="muted">${ph && ph.venue ? `Dates for ${esc(country)} have not been announced yet.` : `Dates and venues for ${esc(country)} have not been announced yet.`}${ph ? ' Register your interest and we will let you know first. You can still join online now.' : ''}</p>
+      ${ph && ph.venue ? `<p class="edition-venue"><b>Venue:</b> ${esc(ph.venue)}<br><span class="muted small">The full address is sent to you after you register.</span></p>` : ''}
       ${ph ? `<button type="button" class="btn" data-pick-edition="${esc(ph.id)}">Register interest for ${esc(country)}</button>` : ''}
+      ${contactLine(country)}
     </div>`;
     return;
   }
   const incomplete = real.some((e) => !e.start || !e.venue || !e.timeText);
   panel.innerHTML = `<div class="edition-grid">${real.map((e) => editionCard(e, t)).join('')}</div>` +
-    (incomplete ? `<p class="center muted small" style="margin-top:18px">Dates are shown as announced. Remaining details (year, venue and time) will be announced.</p>` : '');
+    (incomplete ? `<p class="center muted small" style="margin-top:18px">Dates are shown as announced. Remaining details (year, venue and time) will be announced.</p>` : '') +
+    addressNote(country) +
+    contactLine(country).replace('class="muted small', 'class="center muted small');
 }
 
 function selectCountry(country, { focus = false, updateUrl = true, syncForm = true } = {}) {

@@ -166,3 +166,15 @@ test('S12 the build publishes the website only: no backend code, tests, tools, d
     .filter(u => { const p = join(out, u); return !(existsSync(p) && (statSync(p).isFile() || existsSync(join(p, 'index.html')))); }).map(u => f + ' -> ' + u));
   assert.deepEqual(missing, []);
 });
+
+test('S13 the Türkiye venue address stays private: only the venue name is on the website or in the repo', () => {
+  // Not on the website, and not anywhere in the repository (it may be public): Script Properties only.
+  const site = files.filter(f => /\.(html|js|mjs|css|json|gs|md)$/.test(f));
+  for (const f of site) {
+    const s = readFileSync(f, 'utf8');
+    assert.doesNotMatch(s, /Daire|Caddesi|Mahallesi/, rel(f) + ' must not contain the Türkiye address');
+  }
+  const data = readFileSync(join(ROOT, 'assets/js/data/programmes.js'), 'utf8');
+  assert.match(data, /Triplet Malezya Home \(Halkalı\)/);
+  assert.match(data, /905521632941/);
+});

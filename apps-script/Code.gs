@@ -124,6 +124,17 @@ const JOURNEY_FILE_KEYS = ['passport', 'photo', 'vaccine', 'receipt'];
 const EVENT_TRACKS = ['Tilawah', 'Qiyam', 'Both'];          // Tilawah Together, Qiyam, or both
 const EVENT_JOIN_MODES = ['Online', 'Offline', 'Either'];
 const EVENT_OTHER_COUNTRY = 'Other';                         // anyone outside the listed countries
+// Local venue and contact per country. The full address is private: it is NOT in this file (the
+// repository may be public) and NOT on the website. Set it in Apps Script → Project Settings →
+// Script properties (keys below); it is sent only in the confirmation e-mail to people in that
+// country who join offline or pick a night there.
+const EVENT_COUNTRY_INFO = {
+  'Türkiye': {
+    venue: 'Triplet Malezya Home (Halkalı)',
+    addressProp: 'TR_VENUE_ADDRESS', mapsProp: 'TR_VENUE_MAPS',
+    contactName: 'Sister Iman', contactPhone: '+90 552 163 29 41', contactWa: '905521632941'
+  }
+};
 const EVENT_TRACK_NAMES = { Tilawah: 'Tilawah Together', Qiyam: 'Qiyam', Both: 'Tilawah Together + Qiyam' };
 const EVENT_FIELD_RULES = {
   track:        { req: true, oneOf: EVENT_TRACKS },
@@ -164,8 +175,12 @@ const EVENT_EDITIONS = [
     dates: '8 January & 9 January (year to be confirmed)', venue: '', time: '', start: '', end: '' },
   { id: 'NAF-EG-3', programme: 'nisa-al-fajr', country: 'Egypt', label: 'Edition 3', mode: 'interest',
     dates: '5 March & 6 March (year to be confirmed)', venue: '', time: '', start: '', end: '' },
-  { id: 'NAF-TR-TBA', programme: 'nisa-al-fajr', country: 'Türkiye', label: 'Upcoming Türkiye editions', mode: 'interest',
-    dates: 'Dates to be announced', venue: '', time: '', start: '', end: '' }
+  { id: 'NAF-TR-1', programme: 'nisa-al-fajr', country: 'Türkiye', label: 'Edition 1', mode: 'interest',
+    dates: '31 December & 1 January (year to be confirmed)', venue: 'Triplet Malezya Home (Halkalı)', time: '', start: '', end: '' },
+  { id: 'NAF-TR-2', programme: 'nisa-al-fajr', country: 'Türkiye', label: 'Edition 2', mode: 'interest',
+    dates: '8 January & 9 January (year to be confirmed)', venue: 'Triplet Malezya Home (Halkalı)', time: '', start: '', end: '' },
+  { id: 'NAF-TR-3', programme: 'nisa-al-fajr', country: 'Türkiye', label: 'Edition 3', mode: 'interest',
+    dates: '5 March & 6 March (year to be confirmed)', venue: 'Triplet Malezya Home (Halkalı)', time: '', start: '', end: '' }
 ];
 
 const EVENT_STATUSES = ['New', 'Interest registered', 'Contacted', 'Added to group', 'Confirmed', 'Waitlisted', 'Cancelled'];
@@ -771,10 +786,26 @@ function sendEventConfirmation_(r, ed) {
     '<table style="width:100%;font-size:14px;border-collapse:collapse">' +
     row_('Programme', r.track) + row_('Join', r.joinMode) + row_('Location', r.city + ', ' + r.country) +
     (ed ? row_('Qiyam night', r.editionLabel) + row_('Dates', r.editionDates) + row_('Venue', r.venue) + row_('Time', ed.time) : '') + '</table>' +
+    countryVenueHtml_(r) +
     '<p>Nisa\' Al-Fajr is free: there is nothing to pay.</p>' +
     '<p>Questions? Message Ameera on <a href="' + wa + '" style="color:#3A1240">WhatsApp</a>.</p>' +
     '<p>— The Sirah Academy team</p></div></div>';
   sendMail_({ to: r.email, subject: 'Welcome to ' + r.programme + ' · ' + r.ref, htmlBody: html, name: 'Sirah Academy' });
+}
+
+/** Venue, full address and local contact for offline joiners in a country listed in EVENT_COUNTRY_INFO. */
+function countryVenueHtml_(r) {
+  const c = EVENT_COUNTRY_INFO[r.country];
+  if (!c || (r.joinMode === 'Online' && !r.editionId)) return '';
+  const props = PropertiesService.getScriptProperties();
+  const address = props.getProperty(c.addressProp) || '';
+  const maps = props.getProperty(c.mapsProp) || '';
+  const where = address
+    ? esc_(address) + (/^https:\/\//.test(maps) ? '<br><a href="' + esc_(maps) + '" style="color:#3A1240">Open in Google Maps</a>' : '')
+    : 'We will send you the full address on WhatsApp.';
+  return '<div style="margin:18px 0;padding:14px 16px;border-radius:10px;background:#FFF6EC;border:1px solid #F3D9B1">' +
+    '<b>Offline venue in ' + esc_(r.country) + ': ' + esc_(c.venue) + '</b><br>' + where +
+    '<br>Contact: ' + esc_(c.contactName) + ', <a href="https://wa.me/' + c.contactWa + '" style="color:#3A1240">' + esc_(c.contactPhone) + '</a> (WhatsApp)</div>';
 }
 
 function sendEventAdmin_(r, ed) {

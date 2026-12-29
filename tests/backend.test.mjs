@@ -200,7 +200,7 @@ test('B6 references are generated per country with a 4-digit sequence', () => {
   assert.equal(naf(be, { email: 'a@example.test' }).ref, 'NAF-MY-0001');
   assert.equal(naf(be, { email: 'b@example.test' }).ref, 'NAF-MY-0002');
   assert.equal(naf(be, { email: 'c@example.test', country: 'Egypt', editionId: 'NAF-EG-2' }).ref, 'NAF-EG-0001');
-  assert.equal(naf(be, { email: 'd@example.test', country: 'Türkiye', editionId: 'NAF-TR-TBA' }).ref, 'NAF-TR-0001');
+  assert.equal(naf(be, { email: 'd@example.test', country: 'Türkiye', editionId: 'NAF-TR-1' }).ref, 'NAF-TR-0001');
   assert.equal(naf(be, { email: 'e@example.test', editionId: 'NAF-MY-2' }).ref, 'NAF-MY-0003');
   // Deleting the newest row must not cause a reference to be reused (counter is stored).
   be.sheet(EVENT_TAB).rows.pop();
@@ -428,4 +428,29 @@ test('B16 Sembang Sirah: old Google Form responses are imported once, in order, 
   assert.equal(r.added, 0); assert.equal(r.skipped, 3);
   const w = sem(be, {});
   assert.equal(w.ref, 'SEM-0004');
+});
+
+test('B1c Türkiye: offline joiners get the private venue address and local contact by e-mail; online-only do not', () => {
+  const be = fresh();
+  // The address lives in Script Properties (never in the repo); test values only.
+  be.state.props.TR_VENUE_ADDRESS = 'Test Street 1, Test District';
+  be.state.props.TR_VENUE_MAPS = 'https://maps.example.test/venue';
+  let r = naf(be, { country: 'Türkiye', city: 'Istanbul', editionId: 'NAF-TR-1' });
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.ref, 'NAF-TR-0001');
+  assert.equal(be.sheet(EVENT_TAB).records()[0]['Venue'], 'Triplet Malezya Home (Halkalı)');
+  const body = be.state.mail[0].htmlBody;
+  assert.match(body, /Triplet Malezya Home \(Halkalı\)/);
+  assert.match(body, /Test Street 1, Test District/);
+  assert.match(body, /maps\.example\.test\/venue/);
+  assert.match(body, /Sister Iman/);
+  assert.match(body, /wa\.me\/905521632941/);
+  r = naf(be, { country: 'Türkiye', city: 'Istanbul', track: 'Tilawah', joinMode: 'Online', editionId: '', email: 'online.tr@example.test' });
+  assert.equal(r.ok, true, r.error);
+  assert.doesNotMatch(be.state.mail[2].htmlBody, /Test Street 1/);
+  // Without the property set, the e-mail promises the address on WhatsApp instead.
+  delete be.state.props.TR_VENUE_ADDRESS;
+  r = naf(be, { country: 'Türkiye', city: 'Ankara', editionId: 'NAF-TR-2', email: 'third.tr@example.test' });
+  assert.equal(r.ok, true, r.error);
+  assert.match(be.state.mail[4].htmlBody, /full address on WhatsApp/);
 });

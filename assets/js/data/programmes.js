@@ -73,7 +73,7 @@ export const PROGRAMMES = [
     tagline: 'Quran & qiyam with other sisters, Rejab to Ramadan',
     summary: 'Two free ways for Muslimah to get ready for Ramadan together: Tilawah Together (read one juz a day with a group) and Qiyam (overnight qiyam nights, or a wake-up call to pray at home). Online or near you.',
     location: 'Malaysia · Egypt · Türkiye',
-    dateText: 'Editions in Malaysia and Egypt; Türkiye to be announced',
+    dateText: 'Editions in Malaysia, Egypt and Türkiye',
     contact: 'general',
     cardClass: 'theme-naf-card',
     plain: 'Free, for Muslimah. Pick one or both: read one juz of the Quran a day with a group, or wake up for qiyam with other sisters. Join online from anywhere, or offline near you. Rejab to Ramadan.',
@@ -152,7 +152,10 @@ export const SEMBANG = {
 export const NAF_COUNTRIES = [
   { code: 'MY', name: 'Malaysia', slug: 'malaysia' },
   { code: 'EG', name: 'Egypt', slug: 'egypt' },
-  { code: 'TR', name: 'Türkiye', slug: 'turkiye' }
+  { code: 'TR', name: 'Türkiye', slug: 'turkiye',
+    // Full address is sent by e-mail after registering, never shown on the site.
+    venue: 'Triplet Malezya Home (Halkalı)',
+    contact: { name: 'Sister Iman', phone: '+90 552 163 29 41', wa: '905521632941' } }
 ];
 
 export const NAF_EDITIONS = [
@@ -175,9 +178,13 @@ export const NAF_EDITIONS = [
     dateText: '8 January & 9 January', year: null, start: null, end: null, venue: null, timeText: null },
   { id: 'NAF-EG-3', country: 'Egypt', label: 'Edition 3', mode: 'interest',
     dateText: '5 March & 6 March', year: null, start: null, end: null, venue: null, timeText: null },
-  // Türkiye: no dates or venues supplied. Interest list only.
-  { id: 'NAF-TR-TBA', country: 'Türkiye', label: 'Upcoming Türkiye editions', mode: 'interest', placeholder: true,
-    dateText: null, year: null, start: null, end: null, venue: null, timeText: null }
+  // Türkiye: same dates as Egypt; year and time not confirmed. Venue known (full address sent after registering).
+  { id: 'NAF-TR-1', country: 'Türkiye', label: 'Edition 1', mode: 'interest',
+    dateText: '31 December & 1 January', year: null, start: null, end: null, venue: 'Triplet Malezya Home (Halkalı)', timeText: null },
+  { id: 'NAF-TR-2', country: 'Türkiye', label: 'Edition 2', mode: 'interest',
+    dateText: '8 January & 9 January', year: null, start: null, end: null, venue: 'Triplet Malezya Home (Halkalı)', timeText: null },
+  { id: 'NAF-TR-3', country: 'Türkiye', label: 'Edition 3', mode: 'interest',
+    dateText: '5 March & 6 March', year: null, start: null, end: null, venue: 'Triplet Malezya Home (Halkalı)', timeText: null }
 ];
 
 /** Programmes inside Nisa' Al-Fajr (must match EVENT_TRACKS in apps-script/Code.gs). */

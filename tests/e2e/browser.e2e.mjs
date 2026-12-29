@@ -187,7 +187,9 @@ await t("W7 Nisa' Al-Fajr country selector: Malaysia, Egypt, Türkiye panels", a
   eq(await p.$$eval('#country-panel .edition', e => e.length), 3, 'Egypt editions');
   ok(/To be announced/i.test(await text(p, '#country-panel')), 'Egypt venue TBA');
   await p.click('#tab-turkiye');
-  ok((await text(p, '#country-panel')).includes('Upcoming Türkiye Editions – Dates to Be Announced'), 'Türkiye empty state');
+  ok(/Triplet Malezya Home/.test(await text(p, '#country-panel')), 'Türkiye venue');
+  eq(await p.$$eval('#country-panel .edition', els => els.length), 3, 'Türkiye: three nights');
+  ok(/Sister Iman/.test(await text(p, '#country-panel')), 'Türkiye contact');
   ok(p.url().includes('country=turkiye'), 'URL updated');
   await p.close();
 });
