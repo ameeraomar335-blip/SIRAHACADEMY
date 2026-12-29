@@ -166,25 +166,25 @@ export const NAF_EDITIONS = [
     venue: 'Masjid Syakirin, KLCC, Kuala Lumpur', timeText: '6.00 PM – 10.00 AM (1 January)' },
   // Year not supplied: set `year`, `start` and `end` once confirmed.
   { id: 'NAF-MY-2', country: 'Malaysia', label: 'Edition 2', mode: 'interest',
-    dateText: '13–14 February', year: null, start: null, end: null,
+    dateText: '13–14 February 2027', year: 2027, start: null, end: null,
     venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', mapsUrl: 'https://maps.app.goo.gl/BuSoC48Ka4FUTFg77', timeText: null },
   { id: 'NAF-MY-3', country: 'Malaysia', label: 'Edition 3', mode: 'interest',
-    dateText: '20–21 March', year: null, start: null, end: null,
+    dateText: '20–21 March 2027', year: 2027, start: null, end: null,
     venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', mapsUrl: 'https://maps.app.goo.gl/BuSoC48Ka4FUTFg77', timeText: null },
   // Egypt: dates as supplied; year, venue and time not confirmed.
   { id: 'NAF-EG-1', country: 'Egypt', label: 'Edition 1', mode: 'interest',
-    dateText: '31 December & 1 January', year: null, start: null, end: null, venue: null, timeText: null },
+    dateText: '31 December 2026 & 1 January 2027', year: 2026, start: null, end: null, venue: null, timeText: null },
   { id: 'NAF-EG-2', country: 'Egypt', label: 'Edition 2', mode: 'interest',
-    dateText: '8 January & 9 January', year: null, start: null, end: null, venue: null, timeText: null },
+    dateText: '8 & 9 January 2027', year: 2027, start: null, end: null, venue: null, timeText: null },
   { id: 'NAF-EG-3', country: 'Egypt', label: 'Edition 3', mode: 'interest',
-    dateText: '5 March & 6 March', year: null, start: null, end: null, venue: null, timeText: null },
-  // Türkiye: same dates as Egypt; year and time not confirmed. Venue known (full address sent after registering).
+    dateText: '5 & 6 March 2027', year: 2027, start: null, end: null, venue: null, timeText: null },
+  // Türkiye: same dates as Egypt; time not confirmed. Venue known (full address sent after registering).
   { id: 'NAF-TR-1', country: 'Türkiye', label: 'Edition 1', mode: 'interest',
-    dateText: '31 December & 1 January', year: null, start: null, end: null, venue: 'Triplet Malezya Home (Halkalı)', timeText: null },
+    dateText: '31 December 2026 & 1 January 2027', year: 2026, start: null, end: null, venue: 'Triplet Malezya Home (Halkalı)', timeText: null },
   { id: 'NAF-TR-2', country: 'Türkiye', label: 'Edition 2', mode: 'interest',
-    dateText: '8 January & 9 January', year: null, start: null, end: null, venue: 'Triplet Malezya Home (Halkalı)', timeText: null },
+    dateText: '8 & 9 January 2027', year: 2027, start: null, end: null, venue: 'Triplet Malezya Home (Halkalı)', timeText: null },
   { id: 'NAF-TR-3', country: 'Türkiye', label: 'Edition 3', mode: 'interest',
-    dateText: '5 March & 6 March', year: null, start: null, end: null, venue: 'Triplet Malezya Home (Halkalı)', timeText: null }
+    dateText: '5 & 6 March 2027', year: 2027, start: null, end: null, venue: 'Triplet Malezya Home (Halkalı)', timeText: null }
 ];
 
 /** Programmes inside Nisa' Al-Fajr (must match EVENT_TRACKS in apps-script/Code.gs). */

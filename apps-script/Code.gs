@@ -166,21 +166,21 @@ const EVENT_EDITIONS = [
     dates: '31 December 2026 – 1 January 2027', venue: 'Masjid Syakirin, KLCC, Kuala Lumpur', time: '6.00 PM – 10.00 AM (1 January)',
     start: '2026-12-31T18:00:00+08:00', end: '2027-01-01T10:00:00+08:00' },
   { id: 'NAF-MY-2', programme: 'nisa-al-fajr', country: 'Malaysia', label: 'Edition 2', mode: 'interest',
-    dates: '13–14 February (year to be confirmed)', venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', time: '', start: '', end: '' },
+    dates: '13–14 February 2027', venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', time: '', start: '', end: '' },
   { id: 'NAF-MY-3', programme: 'nisa-al-fajr', country: 'Malaysia', label: 'Edition 3', mode: 'interest',
-    dates: '20–21 March (year to be confirmed)', venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', time: '', start: '', end: '' },
+    dates: '20–21 March 2027', venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', time: '', start: '', end: '' },
   { id: 'NAF-EG-1', programme: 'nisa-al-fajr', country: 'Egypt', label: 'Edition 1', mode: 'interest',
-    dates: '31 December & 1 January (year to be confirmed)', venue: '', time: '', start: '', end: '' },
+    dates: '31 December 2026 & 1 January 2027', venue: '', time: '', start: '', end: '' },
   { id: 'NAF-EG-2', programme: 'nisa-al-fajr', country: 'Egypt', label: 'Edition 2', mode: 'interest',
-    dates: '8 January & 9 January (year to be confirmed)', venue: '', time: '', start: '', end: '' },
+    dates: '8 & 9 January 2027', venue: '', time: '', start: '', end: '' },
   { id: 'NAF-EG-3', programme: 'nisa-al-fajr', country: 'Egypt', label: 'Edition 3', mode: 'interest',
-    dates: '5 March & 6 March (year to be confirmed)', venue: '', time: '', start: '', end: '' },
+    dates: '5 & 6 March 2027', venue: '', time: '', start: '', end: '' },
   { id: 'NAF-TR-1', programme: 'nisa-al-fajr', country: 'Türkiye', label: 'Edition 1', mode: 'interest',
-    dates: '31 December & 1 January (year to be confirmed)', venue: 'Triplet Malezya Home (Halkalı)', time: '', start: '', end: '' },
+    dates: '31 December 2026 & 1 January 2027', venue: 'Triplet Malezya Home (Halkalı)', time: '', start: '', end: '' },
   { id: 'NAF-TR-2', programme: 'nisa-al-fajr', country: 'Türkiye', label: 'Edition 2', mode: 'interest',
-    dates: '8 January & 9 January (year to be confirmed)', venue: 'Triplet Malezya Home (Halkalı)', time: '', start: '', end: '' },
+    dates: '8 & 9 January 2027', venue: 'Triplet Malezya Home (Halkalı)', time: '', start: '', end: '' },
   { id: 'NAF-TR-3', programme: 'nisa-al-fajr', country: 'Türkiye', label: 'Edition 3', mode: 'interest',
-    dates: '5 March & 6 March (year to be confirmed)', venue: 'Triplet Malezya Home (Halkalı)', time: '', start: '', end: '' }
+    dates: '5 & 6 March 2027', venue: 'Triplet Malezya Home (Halkalı)', time: '', start: '', end: '' }
 ];
 
 const EVENT_STATUSES = ['New', 'Interest registered', 'Contacted', 'Added to group', 'Confirmed', 'Waitlisted', 'Cancelled'];

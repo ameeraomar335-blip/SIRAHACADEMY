@@ -56,7 +56,7 @@ function renderPanel(country) {
   }
   const incomplete = real.some((e) => !e.start || !e.venue || !e.timeText);
   panel.innerHTML = `<div class="edition-grid">${real.map((e) => editionCard(e, t)).join('')}</div>` +
-    (incomplete ? `<p class="center muted small" style="margin-top:18px">Dates are shown as announced. Remaining details (year, venue and time) will be announced.</p>` : '') +
+    (incomplete ? `<p class="center muted small" style="margin-top:18px">Dates are shown as announced. Remaining details (such as time and venue) will be announced.</p>` : '') +
     addressNote(country) +
     contactLine(country).replace('class="muted small', 'class="center muted small');
 }
@@ -102,7 +102,7 @@ const wantsOfflineQiyam = () => /^(Qiyam|Both)$/.test(radio('track')) && /^(Offl
 
 function editionOptionLabel(e) {
   const st = editionState(e, t);
-  const when = e.dateText ? e.dateText + (e.start ? '' : ' (year TBC)') : 'Dates to be announced';
+  const when = e.dateText ? e.dateText + (e.start || e.year ? '' : ' (year TBC)') : 'Dates to be announced';
   const where = e.venue ? ' · ' + e.venue : '';
   return `${e.placeholder ? e.label : when + where}${st.key === 'interest' ? ' · interest only' : ''}`;
 }

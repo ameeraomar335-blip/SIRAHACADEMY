@@ -182,10 +182,11 @@ await t("W7 Nisa' Al-Fajr country selector: Malaysia, Egypt, Türkiye panels", a
   eq(JSON.stringify(tabs), JSON.stringify(['Malaysia', 'Egypt', 'Türkiye']), 'tabs');
   eq(await p.$$eval('#country-panel .edition', e => e.length), 3, 'Malaysia editions');
   ok(/Masjid Syakirin/.test(await text(p, '#country-panel')), 'Malaysia E1 venue');
-  ok(/year to be confirmed/i.test(await text(p, '#country-panel')), 'missing years flagged');
+  ok(/13–14 February 2027/.test(await text(p, '#country-panel')) && !/year to be confirmed/i.test(await text(p, '#country-panel')), 'Malaysia dates carry their years');
   await p.click('#tab-egypt');
   eq(await p.$$eval('#country-panel .edition', e => e.length), 3, 'Egypt editions');
   ok(/To be announced/i.test(await text(p, '#country-panel')), 'Egypt venue TBA');
+  ok(/8 & 9 January 2027/.test(await text(p, '#country-panel')), 'Egypt dates carry their years');
   await p.click('#tab-turkiye');
   ok(/Triplet Malezya Home/.test(await text(p, '#country-panel')), 'Türkiye venue');
   eq(await p.$$eval('#country-panel .edition', els => els.length), 3, 'Türkiye: three nights');
