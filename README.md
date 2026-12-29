@@ -266,7 +266,7 @@ What was changed:
 
 Next steps (not done):
 
-- Domain email protection: add SPF (`v=spf1 -all`) and DMARC (`v=DMARC1; p=reject;`) TXT records in Cloudflare DNS while the domain sends no email.
+- If the domain ever sends email (for example Google Workspace or Cloudflare Email Routing), update the SPF record first: it is `v=spf1 -all` now (no sender allowed), with DMARC `p=reject`, both added on 29 Dec 2026. Minimum TLS is 1.2.
 - Turn on 2-step verification for the Google, GitHub, Cloudflare and Exabytes accounts; keep domain lock and auto-renew on at Exabytes.
 - Review who has edit access to the spreadsheet and the Drive folder.
 
