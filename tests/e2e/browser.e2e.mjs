@@ -644,6 +644,53 @@ await t('W25 security headers are sent and the Content-Security-Policy really bl
   await p.close();
 });
 
+await t('W26 text is readable: every text on a plain background meets WCAG AA contrast (4.5:1, large text 3:1), phone and desktop', async () => {
+  const bad = [];
+  for (const [w, h] of [[390, 844], [1280, 900]]) for (const path of [...PAGES, '/programmes/nisa-al-fajr/?country=egypt']) {
+    const p = await open(path, { width: w, height: h, reducedMotion: true });
+    const found = await p.evaluate(() => {
+      // Show everything a visitor can reach: closed FAQ answers, later form steps, animated-in content.
+      document.querySelectorAll('details').forEach(d => { d.open = true; });
+      document.querySelectorAll('.pane').forEach(x => { x.style.display = 'block'; });
+      const g = document.getElementById('gate'); if (g) g.remove();
+      document.querySelectorAll('*').forEach(e => { if (getComputedStyle(e).opacity !== '1') e.style.opacity = 1; });
+      const rgba = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v[3] === undefined ? 1 : v[3]]; };
+      const mix = (t, b) => [0, 1, 2].map(i => t[i] * t[3] + b[i] * (1 - t[3])).concat(1);
+      const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+      const out = [], seen = new Set();
+      const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (tw.nextNode()) {
+        const el = tw.currentNode.parentElement;
+        if (!el || seen.has(el) || tw.currentNode.textContent.trim().length < 2) continue;
+        seen.add(el);
+        if (el.closest('[aria-hidden="true"],svg,noscript,.visually-hidden,option')) continue;
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || !el.getClientRects().length) continue;
+        // Background: solid colours only. Text over a picture or gradient is checked by eye, not here.
+        const layers = []; let image = false;
+        for (let e = el; e; e = e.parentElement) {
+          const s = getComputedStyle(e);
+          if (s.backgroundImage !== 'none') { image = true; break; }
+          const c = rgba(s.backgroundColor);
+          if (c && c[3] > 0) { layers.push(c); if (c[3] === 1) break; }
+        }
+        if (image) continue;
+        let bg = [255, 255, 255, 1];
+        for (let i = layers.length - 1; i >= 0; i--) bg = mix(layers[i], bg);
+        let fg = rgba(cs.color); if (!fg) continue;
+        if (fg[3] < 1) fg = mix(fg, bg);
+        const a = lum(fg), b = lum(bg), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        const size = parseFloat(cs.fontSize), large = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700);
+        if (ratio < (large ? 3 : 4.5) - 0.02) out.push(ratio.toFixed(2) + ' "' + el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40) + '" (' + el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : '') + ', ' + cs.color + ')');
+      }
+      return out;
+    });
+    for (const x of found) bad.push(w + 'px ' + path + ': ' + x);
+    await p.close();
+  }
+  eq(bad.length, 0, 'low-contrast text:\n      ' + bad.slice(0, 25).join('\n      '));
+});
+
 await browser.close();
 server.close();
 const failed = results.filter(r => !r[1]);

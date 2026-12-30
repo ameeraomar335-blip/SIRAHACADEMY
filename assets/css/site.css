@@ -10,7 +10,7 @@
   --ivory:#FBF6EF; --cream:#F5ECE1; --sand:#EDE0CF; --paper:#FFFCF7;
   --rose:#EBD3CD; --rose-2:#E0BDB5; --rose-ink:#9E5A5F;
   --burgundy:#7B1832; --burgundy-deep:#4E0D1F; --burgundy-ink:#5E1226;
-  --gold:#A9823F; --gold-soft:#D3B77F; --gold-pale:#EADCBC;
+  --gold:#A9823F; --gold-text:#826431; --gold-soft:#D3B77F; --gold-pale:#EADCBC;
   --ink:#2E2125; --muted:#6F5F63; --line:rgba(169,130,63,.30); --line-soft:rgba(169,130,63,.16);
   --ok:#2F6B4F; --warn:#8A5A12; --err:#A0233F;
 
@@ -138,7 +138,7 @@ p{margin:0 0 1em}
 .hero .wordmark{font-size:clamp(.8rem,1.3vw,.95rem);display:block;margin-bottom:22px}
 .hero .display{margin:0 0 22px}
 .hero .lead{margin-bottom:30px}
-.hero .pillars{margin-top:34px;font-family:var(--caps);font-size:.72rem;letter-spacing:.34em;color:var(--gold);display:flex;flex-wrap:wrap;gap:.4em 1.1em}
+.hero .pillars{margin-top:34px;font-family:var(--caps);font-size:.72rem;letter-spacing:.34em;color:var(--gold-text);display:flex;flex-wrap:wrap;gap:.4em 1.1em}
 .hero .pillars span:not(:last-child)::after{content:"·";margin-left:1.1em;color:var(--gold-soft)}
 .arches{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,1.6vw,18px);align-items:end}
 .arch{margin:0;position:relative;border-radius:999px 999px 16px 16px;overflow:hidden;background:var(--rose);border:1px solid var(--gold-soft);box-shadow:var(--shadow);aspect-ratio:3/5.2}
@@ -157,7 +157,7 @@ a.arch:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 .intro-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(32px,6vw,88px);align-items:start}
 .pillar-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .pillar-list li{display:grid;grid-template-columns:56px 1fr;gap:18px;padding:20px 0;border-bottom:1px solid var(--line)}
-.pillar-list .n{font-family:var(--display);font-style:italic;font-size:1.6rem;color:var(--gold);line-height:1.1}
+.pillar-list .n{font-family:var(--display);font-style:italic;font-size:1.6rem;color:var(--gold-text);line-height:1.1}
 .pillar-list h3{font-size:1.45rem;margin-bottom:4px}
 .pillar-list p{margin:0;color:var(--muted);font-size:.98rem}
 @media (max-width:860px){.intro-grid{grid-template-columns:1fr}}
@@ -189,9 +189,9 @@ a.arch:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 .event{display:grid;grid-template-columns:96px 1fr auto;gap:clamp(16px,3vw,32px);align-items:center;padding:22px 4px;border-bottom:1px solid var(--line)}
 .event .date{text-align:center;border:1px solid var(--line);border-radius:16px;padding:10px 6px;background:var(--paper)}
 .event .date b{display:block;font-family:var(--display);font-size:2.2rem;line-height:1;color:var(--accent)}
-.event .date span{display:block;font-family:var(--caps);font-size:.62rem;letter-spacing:.2em;color:var(--gold);text-transform:uppercase}
+.event .date span{display:block;font-family:var(--caps);font-size:.62rem;letter-spacing:.2em;color:var(--gold-text);text-transform:uppercase}
 .event .date small{display:block;font-size:.7rem;color:var(--muted);margin-top:2px}
-.event .prog{font-family:var(--caps);font-size:.64rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.event .prog{font-family:var(--caps);font-size:.64rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold-text)}
 .event h3{font-size:1.5rem;margin:2px 0 4px}
 .event .where{font-size:.93rem;color:var(--muted)}
 @media (max-width:640px){.event{grid-template-columns:76px 1fr}.event .go{grid-column:2}.event .date b{font-size:1.8rem}}
@@ -239,7 +239,7 @@ a.arch:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line);border-radius:var(--radius);background:var(--paper);overflow:hidden}
 .facts>div{padding:20px 22px;border-right:1px solid var(--line-soft)}
 .facts>div:last-child{border-right:0}
-.facts small{display:block;font-family:var(--caps);font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
+.facts small{display:block;font-family:var(--caps);font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold-text);margin-bottom:4px}
 .facts b{font-family:var(--display);font-size:1.3rem;font-weight:600;color:var(--accent-ink);line-height:1.2;display:block}
 @media (max-width:860px){.facts{grid-template-columns:1fr 1fr}.facts>div:nth-child(2n){border-right:0}.facts>div{border-bottom:1px solid var(--line-soft)}}
 @media (max-width:480px){.facts{grid-template-columns:1fr}.facts>div{border-right:0}}
@@ -470,7 +470,7 @@ a.arch:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 .next-up{position:absolute;left:clamp(-18px,-2vw,0px);bottom:-26px;display:grid;gap:2px;max-width:300px;padding:14px 18px 14px 20px;border-radius:18px;background:rgba(255,252,247,.96);backdrop-filter:blur(6px);border:1px solid var(--line);box-shadow:var(--shadow);color:var(--ink);text-decoration:none;transition:transform .3s var(--ease)}
 .next-up:hover{transform:translateY(-3px)}
 .next-up::after{content:"→";position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--gold)}
-.next-up .k{font-family:var(--caps);font-size:.6rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
+.next-up .k{font-family:var(--caps);font-size:.6rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold-text)}
 .next-up b{font-family:var(--display);font-size:1.3rem;color:var(--accent-ink);line-height:1.1}
 .next-up span:not(.k){font-size:.88rem;padding-right:18px}
 .next-up small{font-size:.8rem;color:var(--muted)}
@@ -494,7 +494,7 @@ a.arch:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 .choice:focus-visible,.chip-btn:focus-visible,.text-btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .path-result{margin-top:20px;padding:20px 22px;border-radius:16px;background:linear-gradient(135deg,#FFF6EA,#F6E6DF);border:1px solid var(--gold-pale);animation:rise .45s var(--ease)}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.path-result .k{font-family:var(--caps);font-size:.62rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin:0}
+.path-result .k{font-family:var(--caps);font-size:.62rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold-text);margin:0}
 .path-result h3{font-size:1.9rem;margin:4px 0 6px}
 .path-result p{margin:0 0 12px;color:var(--ink)}
 .path-result .next-date{font-size:.88rem;color:var(--accent-ink);font-weight:600}
@@ -510,7 +510,7 @@ a.arch:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 .p-card .next-date svg{width:15px;height:15px;color:var(--gold)}
 .p-card dl.glance{margin:6px 0 0;padding:14px 0 0;border-top:1px solid var(--line-soft);display:grid;gap:8px}
 .p-card dl.glance div{display:grid;grid-template-columns:74px 1fr;gap:10px;font-size:.88rem}
-.p-card dl.glance dt{font-family:var(--caps);font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);padding-top:3px}
+.p-card dl.glance dt{font-family:var(--caps);font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-text);padding-top:3px}
 .p-card dl.glance dd{margin:0;color:var(--ink)}
 .p-card .actions .btn{width:100%;justify-content:center}
 .p-card .for-you{position:absolute;left:14px;bottom:14px;max-width:calc(100% - 28px);background:var(--accent);color:var(--on-accent);font-size:.72rem;font-weight:600;letter-spacing:.04em;padding:.4em .9em;border-radius:999px;box-shadow:var(--shadow-sm)}
@@ -535,7 +535,7 @@ a.arch:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 .route.light li{background:var(--paper);border-color:var(--line-soft)}
 .route.light h3{color:var(--accent-ink)}
 .route.light p{color:var(--muted)}
-.route.light .days{color:var(--gold)}
+.route.light .days{color:var(--gold-text)}
 .route.light{grid-template-columns:1fr;gap:10px;margin-top:22px}
 .route.light li{padding:16px 18px}
 .jwp-facts{display:flex;flex-wrap:wrap;gap:24px 40px;align-items:center;justify-content:space-between;margin-top:clamp(28px,4vw,40px);padding-top:28px;border-top:1px solid rgba(211,183,127,.28)}
@@ -559,7 +559,7 @@ a.arch:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 /* journeys page fact box */
 .glance-box{display:grid;gap:10px;margin:18px 0 0;padding:20px 22px;border-radius:18px;background:var(--paper);border:1px solid var(--line-soft)}
 .glance-box div{display:grid;grid-template-columns:100px 1fr;gap:12px;font-size:.92rem}
-.glance-box dt{font-family:var(--caps);font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);padding-top:3px}
+.glance-box dt{font-family:var(--caps);font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-text);padding-top:3px}
 .glance-box dd{margin:0}
 
 @media (prefers-reduced-motion:reduce){.hero-art .arch,.path-result{animation:none}.choice:hover,.next-up:hover{transform:none}}
@@ -921,7 +921,7 @@ h1,h2,h3,h4{font-weight:700;letter-spacing:-.015em}
 .about-home .eyebrow{justify-content:center}
 .creds{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
 .creds li{display:grid;gap:2px;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.6);border:1px solid var(--line);font-size:.95rem;color:var(--ink)}
-.creds b{font-family:var(--caps);font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.creds b{font-family:var(--caps);font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-text);font-weight:700}
 .speaker-card p.cred{margin-top:10px;font-size:.82rem;line-height:1.5;color:rgba(255,246,236,.72)}
 .portrait-arch img{width:100%}
 .creds + p{margin-top:14px}
@@ -1003,3 +1003,11 @@ h1,h2,h3,h4{font-weight:700;letter-spacing:-.015em}
 
 /* Very small phones (e.g. 320px): logo, name and Menu button fit on one line */
 @media (max-width:374px){.brand{gap:8px}.brand img{height:30px}.brand span{font-size:.7rem;letter-spacing:.14em}.nav-toggle{padding:0 11px;gap:6px}}
+
+/* Readable text colours (WCAG AA, 4.5:1 for small text and 3:1 for large headings).
+   The lighter gold and coral stay for lines, icons and decoration; text uses these darker shades. */
+:root{--p-tag:#85642A}
+.theme-naf{--p-tag:#9C5709;--p-muted:#7A6176}
+.crumbs,.crumbs a{color:#5A4C50}
+.theme-naf .display em,.theme-naf .h2 em,.theme-naf .h3 em,.theme-naf .page-hero h1 em,.theme-naf .prog-story h2 em{color:#CB5A49}
+.theme-naf .prog-card .way-sub,.theme-naf .p-card .tag,.theme-naf .session .theme{color:#B25547}

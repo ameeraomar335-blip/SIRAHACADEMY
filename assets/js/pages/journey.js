@@ -98,7 +98,7 @@ function renderQR(src){
 }
 $('#bankInfo').innerHTML=CONFIG.BANK_LINES.join('<br>');
 document.addEventListener('click',e=>{const c=e.target.closest('.copy');if(!c)return;navigator.clipboard&&navigator.clipboard.writeText(c.dataset.copy);c.textContent='Copied ✓';setTimeout(()=>c.textContent='Copy',1600)});
-api('info').then(r=>{renderSeats(r&&r.seatsTaken);renderQR(r&&r.qr)}).catch(()=>renderSeats(0));
+api('info').then(r=>{renderSeats(r&&r.seatsTaken);renderQR(r&&r.qr)}).catch(()=>{renderSeats(0);renderQR()});
 if(!HAS_BACKEND){$('#demo').classList.add('on');setTimeout(()=>$('#demo').classList.remove('on'),7000)}
 
 /* prices */
