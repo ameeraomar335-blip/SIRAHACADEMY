@@ -151,7 +151,10 @@ export const SEMBANG = {
  */
 export const NAF_COUNTRIES = [
   { code: 'MY', name: 'Malaysia', slug: 'malaysia' },
-  { code: 'EG', name: 'Egypt', slug: 'egypt' },
+  { code: 'EG', name: 'Egypt', slug: 'egypt',
+    // Full address (an apartment in Nasr City) is sent by e-mail after registering, never shown on the site.
+    venue: 'MYDC Cairo',
+    contact: { name: 'Sister Aishah', phone: '+20 150 834 9075', wa: '201508349075' } },
   { code: 'TR', name: 'Türkiye', slug: 'turkiye',
     // Full address is sent by e-mail after registering, never shown on the site.
     venue: 'Triplet Malezya Home (Halkalı)',
@@ -171,13 +174,13 @@ export const NAF_EDITIONS = [
   { id: 'NAF-MY-3', country: 'Malaysia', label: 'Edition 3', mode: 'interest',
     dateText: '20–21 March 2027', year: 2027, start: null, end: null,
     venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', mapsUrl: 'https://maps.app.goo.gl/BuSoC48Ka4FUTFg77', timeText: null },
-  // Egypt: dates as supplied; year, venue and time not confirmed.
+  // Egypt: dates as supplied; time not confirmed. Venue known (full address sent after registering).
   { id: 'NAF-EG-1', country: 'Egypt', label: 'Edition 1', mode: 'interest',
-    dateText: '31 December 2026 & 1 January 2027', year: 2026, start: null, end: null, venue: null, timeText: null },
+    dateText: '31 December 2026 & 1 January 2027', year: 2026, start: null, end: null, venue: 'MYDC Cairo', timeText: null },
   { id: 'NAF-EG-2', country: 'Egypt', label: 'Edition 2', mode: 'interest',
-    dateText: '8 & 9 January 2027', year: 2027, start: null, end: null, venue: null, timeText: null },
+    dateText: '8 & 9 January 2027', year: 2027, start: null, end: null, venue: 'MYDC Cairo', timeText: null },
   { id: 'NAF-EG-3', country: 'Egypt', label: 'Edition 3', mode: 'interest',
-    dateText: '5 & 6 March 2027', year: 2027, start: null, end: null, venue: null, timeText: null },
+    dateText: '5 & 6 March 2027', year: 2027, start: null, end: null, venue: 'MYDC Cairo', timeText: null },
   // Türkiye: same dates as Egypt; time not confirmed. Venue known (full address sent after registering).
   { id: 'NAF-TR-1', country: 'Türkiye', label: 'Edition 1', mode: 'interest',
     dateText: '31 December 2026 & 1 January 2027', year: 2026, start: null, end: null, venue: 'Triplet Malezya Home (Halkalı)', timeText: null },

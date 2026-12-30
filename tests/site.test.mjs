@@ -171,16 +171,19 @@ test('S12 the build publishes the website only: no backend code, tests, tools, d
   assert.deepEqual(missing, []);
 });
 
-test('S13 the Türkiye venue address stays private: only the venue name is on the website or in the repo', () => {
+test('S13 the Türkiye and Egypt venue addresses stay private: only the venue names are on the website or in the repo', () => {
   // Not on the website, and not anywhere in the repository (it may be public): Script Properties only.
   const site = files.filter(f => /\.(html|js|mjs|css|json|gs|md)$/.test(f));
   for (const f of site) {
     const s = readFileSync(f, 'utf8');
     assert.doesNotMatch(s, /Daire|Caddesi|Mahallesi/, rel(f) + ' must not contain the Türkiye address');
+    assert.doesNotMatch(s, /Zaker|Hussien|Building 40|Apartment 6/i, rel(f) + ' must not contain the Egypt address');
   }
   const data = readFileSync(join(ROOT, 'assets/js/data/programmes.js'), 'utf8');
   assert.match(data, /Triplet Malezya Home \(Halkalı\)/);
   assert.match(data, /905521632941/);
+  assert.match(data, /venue: 'MYDC Cairo'/);
+  assert.match(data, /201508349075/);
 });
 
 test('S14 after registering, each programme points to its own Telegram group (NAF also shows a scannable QR)', () => {

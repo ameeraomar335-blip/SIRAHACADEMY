@@ -131,6 +131,11 @@ const EVENT_OTHER_COUNTRY = 'Other';                         // anyone outside t
 // Script properties (keys below); it is sent only in the confirmation e-mail to people in that
 // country who join offline or pick a night there.
 const EVENT_COUNTRY_INFO = {
+  'Egypt': {
+    venue: 'MYDC Cairo',
+    addressProp: 'EG_VENUE_ADDRESS', mapsProp: 'EG_VENUE_MAPS',
+    contactName: 'Sister Aishah', contactPhone: '+20 150 834 9075', contactWa: '201508349075'
+  },
   'Türkiye': {
     venue: 'Triplet Malezya Home (Halkalı)',
     addressProp: 'TR_VENUE_ADDRESS', mapsProp: 'TR_VENUE_MAPS',
@@ -172,11 +177,11 @@ const EVENT_EDITIONS = [
   { id: 'NAF-MY-3', programme: 'nisa-al-fajr', country: 'Malaysia', label: 'Edition 3', mode: 'interest',
     dates: '20–21 March 2027', venue: 'MyFundAction Youth Development Centre (MYDC), Menara Hidayah, Level 4, Wangsa Maju, 53300 Kuala Lumpur', time: '', start: '', end: '' },
   { id: 'NAF-EG-1', programme: 'nisa-al-fajr', country: 'Egypt', label: 'Edition 1', mode: 'interest',
-    dates: '31 December 2026 & 1 January 2027', venue: '', time: '', start: '', end: '' },
+    dates: '31 December 2026 & 1 January 2027', venue: 'MYDC Cairo', time: '', start: '', end: '' },
   { id: 'NAF-EG-2', programme: 'nisa-al-fajr', country: 'Egypt', label: 'Edition 2', mode: 'interest',
-    dates: '8 & 9 January 2027', venue: '', time: '', start: '', end: '' },
+    dates: '8 & 9 January 2027', venue: 'MYDC Cairo', time: '', start: '', end: '' },
   { id: 'NAF-EG-3', programme: 'nisa-al-fajr', country: 'Egypt', label: 'Edition 3', mode: 'interest',
-    dates: '5 & 6 March 2027', venue: '', time: '', start: '', end: '' },
+    dates: '5 & 6 March 2027', venue: 'MYDC Cairo', time: '', start: '', end: '' },
   { id: 'NAF-TR-1', programme: 'nisa-al-fajr', country: 'Türkiye', label: 'Edition 1', mode: 'interest',
     dates: '31 December 2026 & 1 January 2027', venue: 'Triplet Malezya Home (Halkalı)', time: '', start: '', end: '' },
   { id: 'NAF-TR-2', programme: 'nisa-al-fajr', country: 'Türkiye', label: 'Edition 2', mode: 'interest',

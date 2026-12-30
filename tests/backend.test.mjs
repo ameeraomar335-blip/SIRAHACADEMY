@@ -67,7 +67,7 @@ test('B1 NAF registration is accepted and stored in the Event Registrations tab'
   assert.match(be.state.mail[0].htmlBody, /is free: there is nothing to pay/);
 });
 
-test('B1b Egypt edition without confirmed details is stored as interest only', () => {
+test('B1b Egypt edition without a confirmed time is stored as interest only', () => {
   const be = fresh();
   const r = naf(be, { country: 'Egypt', editionId: 'NAF-EG-1' });
   assert.equal(r.ok, true, r.error);
@@ -75,7 +75,7 @@ test('B1b Egypt edition without confirmed details is stored as interest only', (
   assert.equal(r.type, 'Interest');
   assert.equal(r.status, 'Interest registered');
   assert.match(be.state.mail[0].htmlBody, /not a confirmed place/);
-  assert.equal(be.sheet(EVENT_TAB).records()[0]['Venue'], 'To be announced');
+  assert.equal(be.sheet(EVENT_TAB).records()[0]['Venue'], 'MYDC Cairo', 'venue known; time still to be announced');
 });
 
 test('B2 invalid country is rejected and nothing is written', () => {
@@ -453,6 +453,26 @@ test('B1c Türkiye: offline joiners get the private venue address and local cont
   r = naf(be, { country: 'Türkiye', city: 'Ankara', editionId: 'NAF-TR-2', email: 'third.tr@example.test' });
   assert.equal(r.ok, true, r.error);
   assert.match(be.state.mail[4].htmlBody, /full address on WhatsApp/);
+});
+
+test('B1c2 Egypt: offline joiners get the MYDC Cairo address and Sister Aishah by e-mail; online-only do not', () => {
+  const be = fresh();
+  be.state.props.EG_VENUE_ADDRESS = 'Test Building, Test District, Cairo';
+  be.state.props.EG_VENUE_MAPS = 'https://maps.example.test/cairo';
+  let r = naf(be, { country: 'Egypt', city: 'Cairo', editionId: 'NAF-EG-2' });
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.ref, 'NAF-EG-0001');
+  assert.equal(be.sheet(EVENT_TAB).records()[0]['Venue'], 'MYDC Cairo');
+  const body = be.state.mail[0].htmlBody;
+  assert.match(body, /Offline venue in Egypt: MYDC Cairo/);
+  assert.match(body, /Test Building, Test District, Cairo/);
+  assert.match(body, /maps\.example\.test\/cairo/);
+  assert.match(body, /Sister Aishah/);
+  assert.match(body, /wa\.me\/201508349075/);
+  assert.doesNotMatch(body, /Sister Iman/);
+  r = naf(be, { country: 'Egypt', city: 'Cairo', track: 'Tilawah', joinMode: 'Online', editionId: '', email: 'online.eg@example.test' });
+  assert.equal(r.ok, true, r.error);
+  assert.doesNotMatch(be.state.mail[2].htmlBody, /Test Building/);
 });
 
 test('B1d confirmation e-mails link the right Telegram group', () => {
